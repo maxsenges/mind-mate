@@ -4,6 +4,31 @@
   "releases": [
     {
       "version": "0.2.0",
+      "tag": "v0.2.0-seed.3",
+      "track": "seed",
+      "date": "2026-12-19",
+      "title": "Auto-save: nothing is lost when you just close the window",
+      "notes": [
+        "Your conversation is saved every few messages; what your Mind-Mate noted stays provisional until you confirm it next time.",
+        "Claude Code: ask to set up auto-save, and the full transcript is saved at no extra cost.",
+        "Loyalty promise 1 now says conversations are saved automatically as you go. Includes everything from earlier 0.2 seeds."
+      ],
+      "url": "https://github.com/maxsenges/mind-mate/releases/tag/v0.2.0-seed.3",
+      "assets": {
+        "mind-mate.zip": {
+          "url": "https://github.com/maxsenges/mind-mate/releases/download/v0.2.0-seed.3/mind-mate.zip",
+          "sha256": "888d5047e0bf40a72f76e7a6139495ac0338b72dc5b83c14a93967561460b2ab"
+        },
+        "MindMate_Package.zip": {
+          "url": "https://github.com/maxsenges/mind-mate/releases/download/v0.2.0-seed.3/MindMate_Package.zip",
+          "sha256": "0b193b6995f1aea33994d5e4a28648d1b5fc6f77bac0db7d6262010e2f0fcda2"
+        }
+      },
+      "schema_version": "0.2",
+      "migration": "automatic"
+    },
+    {
+      "version": "0.2.0",
       "tag": "v0.2.0-seed.2",
       "track": "seed",
       "date": "2026-12-19",
