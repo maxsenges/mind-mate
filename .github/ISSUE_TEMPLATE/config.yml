@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Talk first in Discussions
+    url: https://github.com/maxsenges/mind-mate/discussions
+    about: Questions, learning stories, Park proposals and open-ended ideas.
+  - name: NEXT community chat (Zulip)
+    url: https://next-society.zulipchat.com
+    about: The wider NEXT community. Say hello and tell us you came from the Mind-Mate.
+  - name: NEXT wiki
+    url: https://next.ieb.net
+    about: The Compendium, missions and playbooks the Mind-Mate's worldview comes from.
+  - name: Report a security or privacy problem privately
+    url: https://github.com/maxsenges/mind-mate/security/advisories/new
+    about: Anything that could expose a host's data. Please do not open a public issue.

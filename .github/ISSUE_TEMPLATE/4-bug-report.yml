@@ -1,0 +1,29 @@
+name: "🐞 Bug report"
+description: Something in the engine, the package or the docs is broken.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Commands or prompts, with invented content only.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "mm.py --version, or the release you installed"
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: Runtime
+      options: [Claude Cowork, Claude Code, Web or mobile chat, Engine on its own]
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and Python version

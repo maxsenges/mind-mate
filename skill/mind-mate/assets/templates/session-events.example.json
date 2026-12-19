@@ -1,0 +1,35 @@
+{
+  "session": "2026-12-19_1430_first-meeting",
+  "learning": [
+    {
+      "theme": "Hannah Arendt: natality",
+      "dimension": "head",
+      "depth": 2,
+      "intensity": 4,
+      "agency": 4,
+      "minutes": 35,
+      "mode": "talk",
+      "evidence": "Explained natality in own words and linked it to starting the neighbourhood repair café",
+      "confirmed_by_host": true
+    },
+    {
+      "theme": "Facilitating a community meeting",
+      "dimension": "polis",
+      "depth": 1,
+      "intensity": 3,
+      "agency": 5,
+      "minutes": 15,
+      "mode": "reflect",
+      "evidence": "Drafted an agenda on paper before asking for any help",
+      "confirmed_by_host": true
+    }
+  ],
+  "efficacy": [
+    {
+      "source": "mastery",
+      "text": "Ran the first repair-café planning call; four neighbours came",
+      "theme": "Facilitating a community meeting",
+      "attribution": "effort"
+    }
+  ]
+}

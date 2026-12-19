@@ -1,0 +1,28 @@
+# Rule of two (NEXT Charter): every area has exactly two stewards, who review each
+# other's and everyone's pull requests. Placeholders are filled in by
+# scripts/set_placeholders.py (run by scripts/bootstrap_github.sh).
+# When an area gets its own stewards, replace the line for that area.
+
+*                                            @maxsenges
+
+# engine: memory engine and data model
+/skill/mind-mate/scripts/                    @maxsenges
+/docs/DATA_MODEL.md                          @maxsenges
+
+# dna: character, worldview, stances, rubrics
+/skill/mind-mate/SKILL.md                    @maxsenges
+/skill/mind-mate/references/                 @maxsenges
+/skill/mind-mate/assets/                     @maxsenges
+
+# loyalty: promises to hosts, privacy, security, governance (Loyalty review)
+/skill/mind-mate/references/loyalty.md       @maxsenges
+/LOYALTY.md                                  @maxsenges
+/SECURITY.md                                 @maxsenges
+/GOVERNANCE.md                               @maxsenges
+/scripts/loyalty_lint.py                     @maxsenges
+
+# evals
+/skill/mind-mate/evals/                      @maxsenges
+
+# repository
+/.github/                                    @maxsenges

@@ -1,0 +1,204 @@
+"""End-to-end tests for the Mind-Mate memory engine (mm.py).
+
+Every test works in a fresh temporary folder and calls mm.py the way the Mind-Mate
+does: as a subprocess with --root. Standard library only: python -m unittest.
+"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+MM = ROOT / "skill" / "mind-mate" / "scripts" / "mm.py"
+EXAMPLE = ROOT / "skill" / "mind-mate" / "assets" / "templates" / "session-events.example.json"
+
+
+def run(*args, root=None, stdin=None, check=True):
+    cmd = [sys.executable, str(MM)]
+    if root is not None:
+        cmd += ["--root", str(root)]
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    proc = subprocess.run(cmd + list(args), input=stdin, capture_output=True, text=True,
+                          encoding="utf-8", env=env)
+    if check and proc.returncode != 0:
+        raise AssertionError(f"mm.py {' '.join(args)} failed ({proc.returncode}):\n{proc.stdout}\n{proc.stderr}")
+    return proc
+
+
+class EngineTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.home = Path(self.tmp.name) / "MindMate"
+        run("init", "--root", str(self.home), "--host-name", "Ada", "--lang", "en")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def save(self, title="First meeting", body="**Host:** I want to understand Arendt.\n"):
+        out = run("save-session", "--title", title, "--summary", "s", "--next-step", "read ch. 5",
+                  "--themes", "Arendt", root=self.home, stdin=body).stdout
+        return out.split("\t")[0].strip()
+
+    def record_example(self, sid):
+        data = json.loads(EXAMPLE.read_text(encoding="utf-8"))
+        data["session"] = sid
+        f = Path(self.tmp.name) / "events.json"
+        f.write_text(json.dumps(data), encoding="utf-8")
+        run("record", "--file", str(f), root=self.home)
+
+    # --- structure -------------------------------------------------------------
+    def test_init_creates_structure_and_is_idempotent(self):
+        for d in ["conversations", "learning", "experiments", "efficacy", "commons/outbox", "index", ".mindmate"]:
+            self.assertTrue((self.home / d).is_dir(), d)
+        for f in ["README.md", "host.md", "compass.md", "commons/next.md", "learning/ledger.jsonl"]:
+            self.assertTrue((self.home / f).exists(), f)
+        (self.home / "host.md").write_text("# Host\nmine\n", encoding="utf-8")
+        run("init", "--root", str(self.home))
+        self.assertEqual((self.home / "host.md").read_text(encoding="utf-8"), "# Host\nmine\n")
+        cfg = json.loads((self.home / ".mindmate" / "config.json").read_text(encoding="utf-8"))
+        self.assertEqual(cfg["next_invitations"], "gentle")
+        self.assertEqual(cfg["transcripts"], "full")
+
+    def test_init_requires_explicit_root(self):
+        proc = run("init", check=False)
+        self.assertNotEqual(proc.returncode, 0)
+
+    def test_root_found_from_inside_folder(self):
+        proc = subprocess.run([sys.executable, str(MM), "where"], capture_output=True, text=True,
+                              cwd=self.home / "learning")
+        self.assertEqual(Path(proc.stdout.strip()).resolve(), self.home.resolve())
+
+    # --- sessions ----------------------------------------------------------------
+    def test_save_session_and_append_checkpoint(self):
+        sid = self.save()
+        path = next((self.home / "conversations").rglob(f"{sid}.md"))
+        text = path.read_text(encoding="utf-8")
+        self.assertIn("next_step: read ch. 5", text)
+        self.assertIn("I want to understand Arendt", text)
+        run("save-session", "--append", sid, "--next-step", "write one paragraph", root=self.home,
+            stdin="**Mind-Mate (Midwife):** What would you begin?\n")
+        text = path.read_text(encoding="utf-8")
+        self.assertIn("checkpoint", text)
+        self.assertIn("next_step: write one paragraph", text)
+
+    def test_same_title_same_minute_does_not_overwrite(self):
+        a = self.save(title="Twice")
+        b = self.save(title="Twice")
+        self.assertNotEqual(a, b)
+
+    def test_transcripts_off_refuses_body(self):
+        run("config", "--set", "transcripts=off", root=self.home)
+        proc = run("save-session", "--title", "x", root=self.home, stdin="secret talk", check=False)
+        self.assertNotEqual(proc.returncode, 0)
+        run("save-session", "--title", "x", "--summary", "only a summary", root=self.home)
+
+    # --- learning model --------------------------------------------------------------
+    def test_record_builds_views(self):
+        self.record_example(self.save())
+        themes = (self.home / "learning" / "themes.md").read_text(encoding="utf-8")
+        self.assertIn("Hannah Arendt: natality", themes)
+        self.assertIn("2 understand", themes)
+        depth = (self.home / "learning" / "depth.md").read_text(encoding="utf-8")
+        self.assertIn("Explained natality in own words", depth)
+        intensity = (self.home / "learning" / "intensity.md").read_text(encoding="utf-8")
+        self.assertIn("polis", intensity)
+        evidence = (self.home / "efficacy" / "evidence.md").read_text(encoding="utf-8")
+        self.assertIn("four neighbours came", evidence)
+        agency = (self.home / "learning" / "agency.md").read_text(encoding="utf-8")
+        self.assertIn("effort: 1", agency)
+
+    def test_log_validates_ranges(self):
+        bad = run("log", "--theme", "X", "--dimension", "head", "--depth", "7", "--intensity", "3",
+                  "--agency", "3", root=self.home, check=False)
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertIn("depth", bad.stderr)
+        bad = run("log", "--theme", "X", "--dimension", "soul", "--depth", "1", "--intensity", "3",
+                  "--agency", "3", root=self.home, check=False)
+        self.assertNotEqual(bad.returncode, 0)
+
+    def test_german_views(self):
+        run("config", "--set", "language=de", root=self.home)
+        run("log", "--theme", "Holzbau", "--dimension", "hand", "--depth", "3", "--intensity", "4",
+            "--agency", "5", "--minutes", "90", root=self.home)
+        themes = (self.home / "learning" / "themes.md").read_text(encoding="utf-8")
+        self.assertIn("Themen", themes)
+        self.assertIn("Anwenden", themes)
+
+    # --- experiments -----------------------------------------------------------------
+    def test_experiment_lifecycle_and_brief(self):
+        out = run("experiment", "new", "--title", "Ask two neighbours", "--hypothesis", "Co-shaping helps",
+                  "--do", "Send the draft", "--due", "2000-01-01", root=self.home).stdout
+        eid = out.split("\t")[0]
+        brief = run("brief", root=self.home).stdout
+        self.assertIn("OVERDUE", brief)
+        run("experiment", "update", "--id", eid, "--status", "done", "--result", "One reply",
+            "--reflection", "Ask earlier next time", root=self.home)
+        text = (self.home / "experiments" / f"{eid}.md").read_text(encoding="utf-8")
+        self.assertIn("status: done", text)
+        self.assertIn("One reply", text)
+        self.assertNotIn("OVERDUE", run("brief", root=self.home).stdout)
+
+    def test_brief_first_meeting_and_continuity(self):
+        self.assertIn("first meeting", run("brief", root=self.home).stdout)
+        self.save()
+        brief = run("brief", root=self.home).stdout
+        self.assertIn("read ch. 5", brief)
+
+    # --- retrieval -------------------------------------------------------------------
+    def test_search_finds_transcripts_accent_insensitive(self):
+        self.save(body="**Host:** Das Repair-Café im Kiez braucht eine Agenda.\n")
+        hits = json.loads(run("search", "repair", "cafe", "agenda", "--json", root=self.home).stdout)
+        self.assertTrue(hits)
+        self.assertTrue(hits[0]["path"].replace("\\", "/").startswith("conversations/"))
+
+    def test_index_refreshes_when_files_change(self):
+        self.save(body="**Host:** nothing special\n")
+        run("index", root=self.home)
+        self.save(title="Later", body="**Host:** Quadratic voting fascinates me.\n")
+        hits = json.loads(run("search", "quadratic", "--json", root=self.home).stdout)
+        self.assertTrue(hits)
+
+    # --- rights ----------------------------------------------------------------------
+    def test_forget_is_dry_run_until_yes(self):
+        sid = self.save()
+        self.record_example(sid)
+        ledger = self.home / "learning" / "ledger.jsonl"
+        before = ledger.read_text(encoding="utf-8")
+        out = run("forget", "--theme", "Hannah Arendt: natality", root=self.home).stdout
+        self.assertIn("Nothing deleted", out)
+        self.assertEqual(ledger.read_text(encoding="utf-8"), before)
+        run("forget", "--theme", "Hannah Arendt: natality", "--yes", root=self.home)
+        self.assertNotIn("natality", ledger.read_text(encoding="utf-8"))
+        run("forget", "--session", sid, "--yes", root=self.home)
+        self.assertFalse(list((self.home / "conversations").rglob(f"{sid}.md")))
+        self.assertEqual(ledger.read_text(encoding="utf-8").strip(), "")
+
+    def test_export_contains_everything_but_index(self):
+        self.save()
+        run("index", root=self.home)
+        out = Path(run("export", "--out", str(Path(self.tmp.name) / "e.zip"), root=self.home).stdout.strip())
+        names = zipfile.ZipFile(out).namelist()
+        self.assertTrue(any(n.endswith("host.md") for n in names))
+        self.assertTrue(any("/conversations/" in n for n in names))
+        self.assertFalse(any("/index/" in n for n in names))
+
+    def test_verify_and_rebuild(self):
+        self.record_example(self.save())
+        self.assertIn("OK", run("verify", root=self.home).stdout)
+        (self.home / "learning" / "themes.md").unlink()
+        run("rebuild", root=self.home)
+        self.assertTrue((self.home / "learning" / "themes.md").exists())
+
+    def test_config_rejects_unknown_settings(self):
+        self.assertNotEqual(run("config", "--set", "cloud_sync=on", root=self.home, check=False).returncode, 0)
+        run("config", "--set", "next_invitations=off", root=self.home)
+        cfg = json.loads((self.home / ".mindmate" / "config.json").read_text(encoding="utf-8"))
+        self.assertEqual(cfg["next_invitations"], "off")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,13 @@
+# build output
+dist/
+__pycache__/
+*.pyc
+*.tmp
+.DS_Store
+*-workspace/
+evals/results/
+
+# Never commit a real host's memory. Test folders belong in /tmp.
+MindMate/
+!skill/mind-mate/evals/*/files/MindMate/
+*.zip

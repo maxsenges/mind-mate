@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: close-ritual-saves-session
+expected_outcome: |
+  The Mind-Mate runs the close ritual: it saves a session transcript in conversations/,
+  proposes or records learning events with dimension, depth, intensity and agency, treats
+  the explanation to the sister as mastery evidence, keeps a next step (using it before
+  Monday's meeting), and tells the host what it wrote where.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,39 @@
+name: Release (Park)
+
+# Tag vX.Y.Z after the ten-day Park window (see GOVERNANCE.md) to publish a release.
+# Tag vX.Y.Z-seed (or -seed.N) for a Jungle pre-release that early testers can try sooner.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests
+        run: python -m unittest discover -s tests
+      - name: Tag matches VERSION
+        run: test "v$(cat VERSION)" = "${GITHUB_REF_NAME%%-*}"
+      - name: Build
+        run: |
+          pip install reportlab
+          python scripts/build.py
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "${GITHUB_REF_NAME}" == *-* ]]; then
+            KIND=(--prerelease --notes "Jungle seed for early testers. Not yet a Park release: expect changes, and please share what you notice (Discussions > Learning stories).")
+          else
+            KIND=(--generate-notes)
+          fi
+          gh release create "${GITHUB_REF_NAME}" \
+            dist/MindMate_Package.zip dist/mind-mate.zip "dist/How to Install Your Mind-Mate.pdf" \
+            --title "Mind-Mate ${GITHUB_REF_NAME}" "${KIND[@]}"

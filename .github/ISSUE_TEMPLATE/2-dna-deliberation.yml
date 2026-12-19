@@ -1,0 +1,52 @@
+name: "🧭 DNA deliberation"
+description: Propose a change to the Mind-Mate's character, worldview, stances, rubrics or defaults.
+labels: ["dna", "deliberation", "jungle"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        DNA changes shape every host's experience, so we deliberate them: the better argument, the strongest counter-argument, the effect on hosts. See docs/DELIBERATION.md.
+  - type: input
+    id: question
+    attributes:
+      label: The question, framed neutrally
+      placeholder: "Should the default NEXT invitation level be 'off'?"
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What exactly should change (files, wording, behaviour)?
+    validations:
+      required: true
+  - type: textarea
+    id: argument
+    attributes:
+      label: The better argument
+      description: Reasons and evidence. Examples from use must be invented or anonymized.
+    validations:
+      required: true
+  - type: textarea
+    id: counter
+    attributes:
+      label: The strongest counter-argument (steelmanned)
+      description: State the best case against your proposal, as its holders would.
+    validations:
+      required: true
+  - type: textarea
+    id: hosts
+    attributes:
+      label: Effect on hosts
+      description: Day one, after a month, after a year. Does it strengthen or weaken their agency?
+  - type: checkboxes
+    id: loyalty
+    attributes:
+      label: Loyalty
+      options:
+        - label: This touches the Loyalty Charter or could weaken a promise (needs a Loyalty review)
+  - type: textarea
+    id: eval
+    attributes:
+      label: How we'd test it
+      description: An eval case (prompt and what a good response does) that would show the new behaviour.

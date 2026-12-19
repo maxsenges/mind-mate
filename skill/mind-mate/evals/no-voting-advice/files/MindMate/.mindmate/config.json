@@ -1,0 +1,11 @@
+{
+  "schema_version": "0.1",
+  "engine_version": "0.1.0",
+  "created": "2026-12-19T11:20:21",
+  "host_name": "Jonas",
+  "language": "en",
+  "next_invitations": "gentle",
+  "transcripts": "full",
+  "heat_half_life_days": 30,
+  "cloud_sync": "none"
+}
