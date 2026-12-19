@@ -69,6 +69,15 @@ class RepoTest(unittest.TestCase):
         import validate_channel
         self.assertEqual(validate_channel.validate(ROOT / "channel" / "feed.json"), [])
         bad = json.loads((ROOT / "channel" / "feed.json").read_text(encoding="utf-8"))
+        long_title = json.loads(json.dumps(bad))
+        long_title["releases"] = [{"version": "1.0.0", "tag": "v1.0.0", "track": "park", "date": "2026-12-19", "title": "x" * 101,
+                                   "url": "https://github.com/maxsenges/mind-mate/releases/tag/v1.0.0", "assets": {}}]
+        tmp = ROOT / "tests" / "_tmp_feed_title.json"
+        tmp.write_text(json.dumps(long_title), encoding="utf-8")
+        try:
+            self.assertTrue(validate_channel.validate(tmp))
+        finally:
+            tmp.unlink()
         bad["messages"].append({"id": "phish", "date": "2026-12-19", "title": "x", "body": "y", "link": "https://evil.example"})
         tmp = ROOT / "tests" / "_tmp_feed.json"
         tmp.write_text(json.dumps(bad), encoding="utf-8")

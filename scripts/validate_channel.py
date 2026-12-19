@@ -22,6 +22,9 @@ def validate(path):
     for m, raw in zip(clean["messages"], data.get("messages", [])):
         if m["title"] != raw.get("title") or m["body"] != raw.get("body"):
             problems.append(f"message {m['id']}: text too long or contains control characters")
+    for r, raw in zip(clean["releases"], data.get("releases", [])):
+        if r["title"] != raw.get("title") or r["notes"] != (raw.get("notes") or [])[:8] or len(raw.get("notes") or []) > 8:
+            problems.append(f"release {r['tag']}: title over 100 or notes over 300 characters (or more than 8 notes)")
     tags = [r["tag"] for r in clean["releases"]]
     if len(tags) != len(set(tags)):
         problems.append("release tags must be unique")
