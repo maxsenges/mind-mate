@@ -34,9 +34,20 @@ def load():
     return json.loads(FEED.read_text(encoding="utf-8"))
 
 
+def warn_if_not_main():
+    import subprocess
+    try:
+        branch = subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    except OSError:
+        return
+    if branch and branch != "main":
+        print(f"note: you are on '{branch}'. Mind-Mates read the feed from main: publish this change to main.")
+
+
 def save(data):
     data["updated"] = dt.date.today().isoformat()
     FEED.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    warn_if_not_main()
     problems = validate_channel.validate(FEED)
     if problems:
         sys.exit("feed written but INVALID:\n  " + "\n  ".join(problems))

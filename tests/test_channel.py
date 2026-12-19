@@ -140,6 +140,31 @@ class ChannelTest(unittest.TestCase):
         self.updates("seen", "all")
         self.assertIn("no new messages", self.updates())
 
+    def test_seeds_of_the_same_version_are_ordered(self):
+        def rel(tag, track):
+            v = tag[1:].split("-")[0]
+            return {"version": v, "tag": tag, "track": track, "date": "2026-12-19", "title": tag,
+                    "url": f"https://github.com/maxsenges/mind-mate/releases/tag/{tag}", "assets": {}}
+        data = {"schema": 1, "releases": [rel("v0.2.0-seed", "seed"), rel("v0.2.0-seed.3", "seed"), rel("v0.2.0-seed.4", "seed"),
+                                          rel("v0.2.0", "park"), rel("v0.3.0-seed", "seed")], "messages": []}
+        f = Path(self.tmp.name) / "feed.json"
+        f.write_text(json.dumps(data))
+        self.run_cmd("ingest", "--file", str(f))
+        real = mm.installed_release
+        try:
+            for installed, expected in [
+                ("v0.2.0-seed", ["v0.3.0-seed", "v0.2.0", "v0.2.0-seed.4", "v0.2.0-seed.3"]),
+                ("v0.2.0-seed.3", ["v0.3.0-seed", "v0.2.0", "v0.2.0-seed.4"]),
+                ("v0.2.0", ["v0.3.0-seed"]),
+            ]:
+                m = mm.TAG_RE.match(installed)
+                mm.installed_release = lambda m=m, t=installed: {"version": m.group(1), "tag": t, "track": "seed" if m.group(2) else "park"}
+                self.assertEqual([r["tag"] for r in mm.available_updates(mm.Home(self.root))], expected, installed)
+            mm.installed_release = lambda: {"version": "0.2.0", "tag": "v0.2.0-dev", "track": "dev"}
+            self.assertEqual([r["tag"] for r in mm.available_updates(mm.Home(self.root))], ["v0.3.0-seed"])
+        finally:
+            mm.installed_release = real
+
     def test_park_track_hides_seeds(self):
         mm.main(["--root", str(self.root), "config", "--set", "update_track=park"])
         self.run_cmd("check")

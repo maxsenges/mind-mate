@@ -45,6 +45,16 @@ class NodeAdapter {
     await store.deleteSource(store.sources[0].path);
     out.sourcesAfter = store.sources.length;
   }
+  if (op === "updates-order") {
+    const rel = (tag, track) => ({ version: tag.slice(1).split("-")[0], tag, track });
+    const feed = { releases: [rel("v0.2.0-seed", "seed"), rel("v0.2.0-seed.3", "seed"), rel("v0.2.0-seed.4", "seed"), rel("v0.2.0", "park"), rel("v0.3.0-seed", "seed")] };
+    const st = { skipped: [], remind_after: {} };
+    out.order = {
+      seed1: MM.availableUpdates(feed, st, {}, { version: "0.2.0", tag: "v0.2.0-seed", track: "seed" }).map((r) => r.tag),
+      seed3: MM.availableUpdates(feed, st, {}, { version: "0.2.0", tag: "v0.2.0-seed.3", track: "seed" }).map((r) => r.tag),
+      park: MM.availableUpdates(feed, st, {}, { version: "0.2.0", tag: "v0.2.0", track: "park" }).map((r) => r.tag),
+    };
+  }
   if (op === "conflict") {
     const s = await new MM.Store(new NodeAdapter(root)).load();
     await new Promise((r) => setTimeout(r, 60));

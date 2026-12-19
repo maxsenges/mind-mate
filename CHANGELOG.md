@@ -16,6 +16,7 @@ All notable changes are documented here. Versions follow semantic versioning; a 
 
 ### Fixed
 - Front matter values containing quotes now round-trip exactly.
+- Update ordering: pre-releases of the same version are now recognized as newer (0.2.0-seed < 0.2.0-seed.2 < 0.2.0); before, a host on 0.2.0-seed was never offered a later 0.2.0 seed. Hosts on seeds 1-3 still need one manual update to seed.4.
 - Summary views refresh automatically when the ledgers changed outside `mm.py` (for example in the dashboard).
 
 ### Migration

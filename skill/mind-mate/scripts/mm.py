@@ -1300,6 +1300,19 @@ def vtuple(version):
     return tuple(int(x) for x in m.groups()) if m else (0, 0, 0)
 
 
+def release_key(version, tag="", track=""):
+    """Order releases: 0.2.0-seed < 0.2.0-seed.2 < 0.2.0-seed.3 < 0.2.0 < 0.2.1-seed.
+    A development copy (no RELEASE file) ranks like the final release of its version."""
+    v = vtuple(version)
+    if track == "dev":
+        return v + (1, 0)
+    m = TAG_RE.match(str(tag or ""))
+    if m and m.group(2):
+        n = re.search(r"(\d+)$", m.group(2))
+        return v + (0, int(n.group(1)) if n else 1)
+    return v + (1, 0)
+
+
 def installed_release():
     """Which release of the skill is running: from the RELEASE file stamped at build time."""
     f = Path(__file__).resolve().parent.parent / "RELEASE"
@@ -1404,19 +1417,17 @@ def available_updates(home, include_postponed=False):
     track = cfg.get("update_track", "seed")
     today = now().date().isoformat()
     out = []
+    mine = release_key(inst["version"], inst["tag"], inst["track"])
     for r in feed.get("releases", []):
         if track == "park" and r["track"] != "park":
             continue
-        newer = vtuple(r["version"]) > vtuple(inst["version"])
-        park_of_my_seed = (vtuple(r["version"]) == vtuple(inst["version"]) and inst["track"] == "seed"
-                           and r["track"] == "park")
-        if not (newer or park_of_my_seed) or r["tag"] in state["skipped"]:
+        if release_key(r["version"], r["tag"], r["track"]) <= mine or r["tag"] in state["skipped"]:
             continue
         postponed = state["remind_after"].get(r["tag"], "") > today
         if postponed and not include_postponed:
             continue
         out.append(dict(r, postponed=postponed))
-    return sorted(out, key=lambda r: (vtuple(r["version"]), r["track"] == "park"), reverse=True)
+    return sorted(out, key=lambda r: release_key(r["version"], r["tag"], r["track"]), reverse=True)
 
 
 def unseen_messages(home):

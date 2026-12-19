@@ -228,16 +228,25 @@ const MM = (() => {
   const vtuple = (v) => (String(v).match(/^(\d+)\.(\d+)\.(\d+)$/) || [0, 0, 0, 0]).slice(1).map(Number);
   const vcmp = (a, b) => { const x = vtuple(a), y = vtuple(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
 
+  // Same order as mm.release_key: 0.2.0-seed < 0.2.0-seed.2 < 0.2.0 < 0.2.1-seed; a dev copy ranks like a final release.
+  function releaseKey(version, tag, track) {
+    const v = vtuple(version);
+    if (track === "dev") return [...v, 1, 0];
+    const m = String(tag || "").match(/^v\d+\.\d+\.\d+(-[a-z0-9.]+)?$/);
+    if (m && m[1]) { const n = m[1].match(/(\d+)$/); return [...v, 0, n ? Number(n[1]) : 1]; }
+    return [...v, 1, 0];
+  }
+  const kcmp = (a, b) => { for (let i = 0; i < 5; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
+
   function availableUpdates(feed, state, cfg, installed) {
     const t = today(), track = cfg.update_track || "seed";
-    const inst = installed || { version: "0.0.0", track: "dev" };
+    const inst = installed || { version: "0.0.0", tag: "", track: "dev" };
+    const mine = releaseKey(inst.version, inst.tag, inst.track);
     return (feed?.releases || []).filter((r) => {
       if (track === "park" && r.track !== "park") return false;
-      const newer = vcmp(r.version, inst.version) > 0;
-      const parkOfSeed = vcmp(r.version, inst.version) === 0 && inst.track === "seed" && r.track === "park";
-      return (newer || parkOfSeed) && !(state.skipped || []).includes(r.tag);
+      return kcmp(releaseKey(r.version, r.tag, r.track), mine) > 0 && !(state.skipped || []).includes(r.tag);
     }).map((r) => ({ ...r, postponed: ((state.remind_after || {})[r.tag] || "") > t }))
-      .sort((a, b) => vcmp(b.version, a.version));
+      .sort((a, b) => kcmp(releaseKey(b.version, b.tag, b.track), releaseKey(a.version, a.tag, a.track)));
   }
 
   function messages(feed, state, cfg) {

@@ -118,6 +118,12 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual((out["sourcesBefore"], out["sourcesAfter"]), (1, 0))
         self.assertEqual(list((self.home / "sources").iterdir()), [])
 
+    def test_update_order_matches_python(self):
+        order = self.harness("updates-order")["order"]
+        self.assertEqual(order["seed1"], ["v0.3.0-seed", "v0.2.0", "v0.2.0-seed.4", "v0.2.0-seed.3"])
+        self.assertEqual(order["seed3"], ["v0.3.0-seed", "v0.2.0", "v0.2.0-seed.4"])
+        self.assertEqual(order["park"], ["v0.3.0-seed"])
+
     def test_conflicting_write_is_refused(self):
         self.assertEqual(self.harness("conflict")["conflict"], "detected")
 

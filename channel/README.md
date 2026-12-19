@@ -6,6 +6,8 @@ Because it reaches everyone, it is guarded like the Loyalty Charter: changes nee
 
 ## Publishing
 
+**The feed is read from `main`.** Every installed Mind-Mate downloads `channel/feed.json` from the main branch, so a feed change only reaches hosts once it is on main, even while the release it announces is still in a pull request. Publish feed updates as their own small pull request against main.
+
 - **A release:** after the release workflow has published a tag, run
   `python3 scripts/channel_publish.py release v0.2.0-seed --title "…" --note "…" --note "…"`.
   It takes the SHA-256 checksums from the release's `SHA256SUMS.txt`, so hosts can verify every download. Open a pull request with the change.
