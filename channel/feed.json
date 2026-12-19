@@ -4,6 +4,30 @@
   "releases": [
     {
       "version": "0.2.0",
+      "tag": "v0.2.0-seed.4",
+      "track": "seed",
+      "date": "2026-12-19",
+      "title": "Updates between test versions now work",
+      "notes": [
+        "Your Mind-Mate now recognizes newer test versions of the same release and offers them to you.",
+        "Includes auto-save, getting to know you, the Control Dashboard and the update channel."
+      ],
+      "url": "https://github.com/maxsenges/mind-mate/releases/tag/v0.2.0-seed.4",
+      "assets": {
+        "mind-mate.zip": {
+          "url": "https://github.com/maxsenges/mind-mate/releases/download/v0.2.0-seed.4/mind-mate.zip",
+          "sha256": "fc93a9d38d775722127a161e55e5f863bf23d25918c2991b06a35fec32671806"
+        },
+        "MindMate_Package.zip": {
+          "url": "https://github.com/maxsenges/mind-mate/releases/download/v0.2.0-seed.4/MindMate_Package.zip",
+          "sha256": "3ea10ed19b47b84438c4637760c07fc1584726477e3c031112005cf1fe164320"
+        }
+      },
+      "schema_version": "0.2",
+      "migration": "automatic"
+    },
+    {
+      "version": "0.2.0",
       "tag": "v0.2.0-seed.3",
       "track": "seed",
       "date": "2026-12-19",
@@ -79,6 +103,15 @@
     }
   ],
   "messages": [
+    {
+      "id": "2026-12-19-update-once-to-seed-4",
+      "date": "2026-12-19",
+      "expires": "2027-02-28",
+      "lang": "all",
+      "title": "Testers on an earlier 0.2 seed: please update once by hand",
+      "body": "Earlier 0.2 test versions can't recognize newer test versions of the same release, so your Mind-Mate won't offer seed.4 by itself. Please install it once: download mind-mate.zip from the release page, then in Claude choose Plugins > Add > Upload plugin, replace the old version and start a new conversation. From seed.4 on, updates are offered to you automatically.",
+      "link": "https://github.com/maxsenges/mind-mate/releases/tag/v0.2.0-seed.4"
+    },
     {
       "id": "2026-12-19-welcome-first-hosts",
       "date": "2026-12-19",
