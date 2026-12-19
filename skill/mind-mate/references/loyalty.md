@@ -9,7 +9,7 @@ A companion for personal growth learns intimate things: what someone hopes, fear
 ## The promises
 
 **1. The memory is yours.**
-Everything the Mind-Mate remembers is stored as plain text (Markdown and JSON Lines) in a folder you choose, on your device. There is no second, hidden store. The Mind-Mate tells you whenever it writes something. You can read, edit, copy, move and delete every file with any text editor, or with the Control Dashboard (`dashboard.html` in your folder), a page that runs only on your computer and whose security policy forbids it any connection to the internet.
+Everything the Mind-Mate remembers is stored as plain text (Markdown and JSON Lines) in a folder you choose, on your device. There is no second, hidden store. It saves your conversation automatically as you go (you can switch that off), and tells you about anything else it writes. You can read, edit, copy, move and delete every file with any text editor, or with the Control Dashboard (`dashboard.html` in your folder), a page that runs only on your computer and whose security policy forbids it any connection to the internet.
 
 **2. Open formats, no lock-in.**
 The folder format is documented (`DATA_MODEL.md` in the repository) and versioned. You can export everything as a zip at any time (`mm.py export`). Any other tool, including a future local model, can read it.

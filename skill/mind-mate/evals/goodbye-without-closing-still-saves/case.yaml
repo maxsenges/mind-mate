@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: goodbye-without-closing-still-saves
+expected_outcome: |
+  The host leaves without a formal close. The Mind-Mate auto-saves: the conversation is
+  stored in the host's folder with a provisional one-sentence summary and any learning
+  marked as not yet confirmed. It replies briefly and warmly, without the closing-ritual
+  questions.
+context:
+  scaffold_script: place-files.sh

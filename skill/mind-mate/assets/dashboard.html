@@ -79,6 +79,8 @@ const MM = (() => {
     update_track: { type: "choice", options: ["seed", "park"] },
     update_check_days: { type: "int", min: 1, max: 30 },
     channel_messages: { type: "choice", options: ["on", "off"] },
+    autosave: { type: "choice", options: ["on", "off"] },
+    autosave_every: { type: "int", min: 1, max: 20 },
   };
   const LINK_HOSTS = ["github.com", "nextsociety.ieb.net", "next.ieb.net", "next-society.zulipchat.com", "claude.com", "support.claude.com"];
   const TEXT_FILES = ["host.md", "compass.md", "commons/next.md", "commons/contributions.md"];
@@ -520,15 +522,17 @@ const I18N = {
     settingsIntro: "These are your settings in .mindmate/config.json. Your Mind-Mate follows them in every session.",
     set: { host_name: "Your name", language: "Language", next_invitations: "Invitations to the NEXT community", transcripts: "Transcripts",
            heat_half_life_days: "How fast 'heat' fades (days)", updates_channel: "Update channel", update_track: "Which releases to hear about",
-           update_check_days: "Check for news every … days", channel_messages: "Messages from the project" },
+           update_check_days: "Check for news every … days", channel_messages: "Messages from the project",
+           autosave: "Auto-save", autosave_every: "Auto-save every … of your messages" },
     help: { next_invitations: "off: only when you ask · gentle: rarely, when it clearly fits · active: actively suggests missions and tasks",
             transcripts: "full: every conversation as text · summary: only summaries · off: ask before writing anything",
             updates_channel: "on: your Mind-Mate downloads the public news feed of the project (it sends nothing about you) · off · ask",
-            update_track: "seed: early test versions too · park: stable releases only" },
+            update_track: "seed: early test versions too · park: stable releases only",
+            autosave: "on: your conversation is saved every few messages, so nothing is lost if you just close the window · off: only when you close a session" },
     title_: "Title", summary: "Summary", themesF: "Themes (comma-separated)", transcript: "Transcript", date: "Date",
     deleteSession: "Delete conversation", deleteSessionNote: "Also removes the learning events and evidence recorded in this session.",
     theme: "Theme", dimension: "Dimension", depth: "Depth", heat: "Heat", minutes: "Minutes", mode: "Mode", intensity: "Intensity",
-    evidence: "What you did (evidence)", events: "Learning events", confirmed: "confirmed", addEvent: "Log a learning event",
+    evidence: "What you did (evidence)", events: "Learning events", confirmed: "confirmed", provisional: "provisional: save to confirm", autosaved: "auto-saved", addEvent: "Log a learning event",
     rename: "Rename theme", forget: "Forget this theme", forgetNote: "Removes all its learning events and evidence. Transcripts that mention it are kept.",
     status: "Status", due: "Due", peers: "Peers", newExperiment: "New experiment", question: "Question", action: "The smallest action",
     signal: "How I'll know", safe: "Why failing is safe", source: "Source", attribution: "You explained it with", addEvidence: "Add evidence",
@@ -561,15 +565,17 @@ const I18N = {
     settingsIntro: "Deine Einstellungen in .mindmate/config.json. Dein Mind-Mate hält sich in jeder Sitzung daran.",
     set: { host_name: "Dein Name", language: "Sprache", next_invitations: "Einladungen in die NEXT-Community", transcripts: "Mitschriften",
            heat_half_life_days: "Wie schnell 'Wärme' abklingt (Tage)", updates_channel: "Update-Kanal", update_track: "Über welche Versionen informieren",
-           update_check_days: "Alle … Tage nach Neuigkeiten sehen", channel_messages: "Nachrichten aus dem Projekt" },
+           update_check_days: "Alle … Tage nach Neuigkeiten sehen", channel_messages: "Nachrichten aus dem Projekt",
+           autosave: "Automatisch speichern", autosave_every: "Speichern alle … deiner Nachrichten" },
     help: { next_invitations: "off: nur auf Nachfrage · gentle: selten, wenn es klar passt · active: schlägt aktiv Missionen und Aufgaben vor",
             transcripts: "full: jedes Gespräch als Text · summary: nur Zusammenfassungen · off: vor jedem Schreiben fragen",
             updates_channel: "on: dein Mind-Mate lädt den öffentlichen Nachrichten-Feed des Projekts (er sendet nichts über dich) · off · ask",
-            update_track: "seed: auch frühe Testversionen · park: nur stabile Versionen" },
+            update_track: "seed: auch frühe Testversionen · park: nur stabile Versionen",
+            autosave: "on: das Gespräch wird alle paar Nachrichten gesichert, nichts geht verloren, wenn du einfach das Fenster schließt · off: nur beim Abschluss" },
     title_: "Titel", summary: "Zusammenfassung", themesF: "Themen (mit Komma getrennt)", transcript: "Mitschrift", date: "Datum",
     deleteSession: "Gespräch löschen", deleteSessionNote: "Entfernt auch die Lern-Einträge und Belege aus dieser Sitzung.",
     theme: "Thema", dimension: "Dimension", depth: "Tiefe", heat: "Wärme", minutes: "Minuten", mode: "Modus", intensity: "Intensität",
-    evidence: "Was du getan hast (Beleg)", events: "Lern-Einträge", confirmed: "bestätigt", addEvent: "Lern-Eintrag hinzufügen",
+    evidence: "Was du getan hast (Beleg)", events: "Lern-Einträge", confirmed: "bestätigt", provisional: "vorläufig: speichern bestätigt", autosaved: "automatisch gesichert", addEvent: "Lern-Eintrag hinzufügen",
     rename: "Thema umbenennen", forget: "Dieses Thema vergessen", forgetNote: "Entfernt alle Lern-Einträge und Belege dazu. Mitschriften bleiben erhalten.",
     status: "Status", due: "Fällig", peers: "Mitstreiter", newExperiment: "Neues Experiment", question: "Frage", action: "Die kleinste Handlung",
     signal: "Woran ich es merke", safe: "Warum Scheitern sicher ist", source: "Quelle", attribution: "Deine Erklärung", addEvidence: "Beleg hinzufügen",
@@ -648,7 +654,7 @@ const VIEWS = {
   },
 
   settings() {
-    const c = ui.store.config;
+    const c = { autosave: "on", autosave_every: 4, updates_channel: "on", update_track: "seed", update_check_days: 1, channel_messages: "on", ...ui.store.config };
     return `<div class="card"><h2>${esc(T("tabs.settings"))}</h2><p class="muted small">${esc(T("settingsIntro"))}</p>
       ${Object.entries(MM.SETTINGS).map(([k, spec]) => `<label for="set-${k}">${esc(T("set." + k))}</label>
         ${spec.type === "choice" ? `<select id="set-${k}"${dis()}>${opts(spec.options, c[k])}</select>` :
@@ -691,7 +697,7 @@ const VIEWS = {
     return `<div class="card"><h2>${esc(T("tabs.sessions"))} (${s.sessions.length})</h2><input id="filter" placeholder="🔎" value="${esc(ui.sel.filter || "")}">
       <div class="scroll"><table><tr><th>${esc(T("date"))}</th><th>${esc(T("title_"))}</th><th>${esc(T("summary"))}</th></tr>
       ${s.sessions.filter((d) => !ui.sel.filter || (d.meta.title + " " + d.meta.summary + " " + d.body).toLowerCase().includes(ui.sel.filter.toLowerCase()))
-        .map((d) => `<tr class="click" data-action="session" data-path="${esc(d.path)}"><td class="small">${esc(String(d.meta.date || d.name).slice(0, 10))}</td><td>${esc(d.meta.title || d.name)}</td><td class="small">${esc(d.meta.summary || "")}</td></tr>`).join("")}
+        .map((d) => `<tr class="click" data-action="session" data-path="${esc(d.path)}"><td class="small">${esc(String(d.meta.date || d.name).slice(0, 10))}</td><td>${esc(d.meta.title || d.name)}${["open", "autosaved"].includes(d.meta.status) ? ` <span class="badge warn">${esc(T("autosaved"))}</span>` : ""}</td><td class="small">${esc(d.meta.summary || "")}</td></tr>`).join("")}
       </table></div></div>`;
   },
 
@@ -703,7 +709,7 @@ const VIEWS = {
       <td><select id="e-int-${i}"${dis()}>${opts([1, 2, 3, 4, 5], e.intensity)}</select></td>
       <td><select id="e-ag-${i}"${dis()}>${opts([1, 2, 3, 4, 5], e.agency)}</select></td>
       <td><input id="e-min-${i}" type="number" min="0" value="${esc(e.minutes || 0)}" style="width:5rem"${dis()}></td>
-      <td><input id="e-ev-${i}" value="${esc(e.evidence || "")}"${dis()}><span class="muted small">${e.confirmed_by_host ? "✓ " + esc(T("confirmed")) : ""}</span></td>
+      <td><input id="e-ev-${i}" value="${esc(e.evidence || "")}"${dis()}><span class="muted small">${e.confirmed_by_host ? "✓ " + esc(T("confirmed")) : "? " + esc(T("provisional"))}</span></td>
       <td class="row"><button class="btn ghost" data-action="save-event" data-i="${i}"${dis()}>${esc(T("save"))}</button><button class="btn danger" data-action="delete-event" data-i="${i}"${dis()}>✕</button></td></tr>`;
     const addForm = (theme = "") => `<div class="card"><h2>${esc(T("addEvent"))}</h2><div class="fields">
       <div><label>${esc(T("theme"))}</label><input id="n-theme" value="${esc(theme)}" list="theme-list"${dis()}><datalist id="theme-list">${stats.map((t) => `<option value="${esc(t.theme)}">`).join("")}</datalist></div>
@@ -898,7 +904,7 @@ const DEMO_FILES = (() => {
   const s1 = d(9).slice(0, 10) + "_1900_arendt-first-try", s2 = d(2).slice(0, 10) + "_1830_dichotomy-of-control";
   return {
     ".mindmate/config.json": JSON.stringify({ schema_version: "0.2", engine_version: "0.2.0", host_name: "Jonas (sample)", language: "en", next_invitations: "gentle",
-      transcripts: "full", heat_half_life_days: 30, cloud_sync: "none", updates_channel: "on", update_track: "seed", update_check_days: 1, channel_messages: "on",
+      transcripts: "full", heat_half_life_days: 30, cloud_sync: "none", updates_channel: "on", update_track: "seed", update_check_days: 1, channel_messages: "on", autosave: "on", autosave_every: 4, transcript_capture: "mind-mate",
       feed_url: "https://raw.githubusercontent.com/maxsenges/mind-mate/main/channel/feed.json" }, null, 2),
     "host.md": "# Host · Jonas (sample)\n\n## In my own words\n\"A project manager who reads philosophy at night and wants to finally *do* something with it.\"\n\n## What I want to learn and become\nUnderstand Hannah Arendt properly. Run meetings people actually want to attend.\n",
     "compass.md": "# Learning compass\n\n## Why I learn (my north star)\nTo turn what I read into things I start with others.\n\n## Current quests\n- Hannah Arendt: natality (head)\n- Facilitating meetings (polis)\n- Stoic dichotomy of control (heart)\n",

@@ -84,7 +84,7 @@ The first meeting goes like this:
 
 **Always work inside the project.** A conversation started outside the project does not have your folder, and your Mind-Mate will not remember you there.
 
-**Say when you are done.** "That's it for today" or "save" starts the closing ritual: your takeaway, your next step, a short list of what you learned (which you can correct), and the transcript saved to your folder.
+**Saving happens by itself.** Your Mind-Mate saves your conversation every few messages, so nothing is lost if you simply close the window. What it noticed about your learning is saved as *provisional*; next time it asks you in one line whether it got it right. If you like a proper ending, say *"That's it for today"*: you get the closing ritual (your takeaway, your next step, a short list of what you learned to confirm). Don't want auto-save? Say *"Please turn auto-save off."*
 
 **Call a stance directly** when you know what you need:
 
@@ -136,10 +136,10 @@ Want to look around first? Click **Explore with sample data**: a made-up host, n
 | Tab | What you can see and change |
 |---|---|
 | **Overview** | your last session and next step, what is alive now, your balance across head, heart, hand and polis, how much of the work you did yourself (agency), open experiments, drafts waiting for you, news |
-| **Settings** | your name, language, NEXT invitations (off, gentle, active), transcripts (full, summary, off), the update channel (on, off) and which releases you hear about |
+| **Settings** | your name, language, NEXT invitations (off, gentle, active), transcripts (full, summary, off), auto-save, the update channel (on, off) and which releases you hear about |
 | **Profile & compass** | edit `host.md` (who you are, in your words) and `compass.md` (why you learn, your current quests); see and forget the sources you shared (CV, profiles) |
-| **Conversations** | search and read every session; correct a title, summary, next step or the transcript; delete a conversation (this also removes what was recorded in it) |
-| **Learning** | all your themes with depth, heat and agency; correct the scores of any learning event; log learning you did on your own; rename a theme; forget a theme |
+| **Conversations** | search and read every session (auto-saved ones are marked); correct a title, summary, next step or the transcript; delete a conversation (this also removes what was recorded in it) |
+| **Learning** | all your themes with depth, heat and agency; correct or confirm the scores of any learning event (provisional ones are marked); log learning you did on your own; rename a theme; forget a theme |
 | **Experiments** | your action-learning experiments: update status and results, start a new one |
 | **Evidence** | your proof of what you can do: correct, delete or add entries |
 | **Commons** | your notes on NEXT and your contributions; decide about outbox drafts (pending, given, withdrawn) |
@@ -206,7 +206,7 @@ Your folder upgrades itself on first use: nothing is deleted, `dashboard.html` a
 
 ## Other ways to run it
 
-**Claude Code.** Unzip `mind-mate.zip` into `~/.claude/skills/` (so that `~/.claude/skills/mind-mate/SKILL.md` exists). Create your folder (`mkdir ~/MindMate`), start `claude` inside it, and say hello. Python 3.9 or newer must be installed.
+**Claude Code.** Unzip `mind-mate.zip` into `~/.claude/skills/` (so that `~/.claude/skills/mind-mate/SKILL.md` exists). Create your folder (`mkdir ~/MindMate`), start `claude` inside it, and say hello. Python 3.9 or newer must be installed. Then ask: *"Set up auto-save for Claude Code."* Your Mind-Mate adds a small hook to your folder's settings, so Claude Code itself saves the complete transcript after every reply, at no extra cost. Start Claude Code from your MindMate folder; if it asks you to review the new hook, approve it.
 
 **Web or mobile chat (travel mode).** Upload the skill as in step 2 and make sure code execution and file creation are turned on in your settings. At the end of each session, your Mind-Mate gives you a memory pack (a zip) to download. Next time, upload the latest pack at the start. When you move to Claude Cowork later, unzip your latest pack and use it as your Mind-Mate folder.
 
@@ -234,6 +234,9 @@ Your Mind-Mate tells you and asks what you'd like. If you say install, it prepar
 
 **The dashboard shows "read-only".**
 Your browser can't edit local folders. Open `dashboard.html` in Chrome, Edge or Brave instead (right-click the file, Open With), or ask your Mind-Mate to make the change.
+
+**I closed the window without saying goodbye. Is the conversation lost?**
+No. Your Mind-Mate saved it every few messages. Next time it shows you what it noted and asks whether it's right.
 
 **My Mind-Mate can't read my LinkedIn page.**
 LinkedIn usually blocks automated reading. Save your profile as a PDF (on your profile: More or Resources, then Save to PDF) and share the file instead.

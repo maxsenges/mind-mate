@@ -39,6 +39,8 @@ MODES = ["talk", "read", "practice", "create", "share", "reflect"]
 EFFICACY_SOURCES = ["mastery", "vicarious", "persuasion", "state"]
 ATTRIBUTIONS = ["effort", "strategy", "ability", "luck", "others", "circumstances", "unclear"]
 EXPERIMENT_STATUS = ["planned", "running", "done", "dropped"]
+SESSION_STATUS = ["open", "autosaved", "closed"]  # open: checkpoints running; autosaved: left without the closing ritual
+AUTOSAVE_DEFAULTS = {"autosave": "on", "autosave_every": 4, "transcript_capture": "mind-mate"}
 SOURCE_KINDS = ["cv", "linkedin", "website", "github", "scholar", "publications", "bio", "portfolio", "other"]
 SOURCE_ORIGINS = ["uploaded", "folder", "pasted", "url", "web-search"]
 INVITATION_LEVELS = ["off", "gentle", "active"]
@@ -298,6 +300,10 @@ class Home:
         for d in DIRS:  # folders added within a schema version (for example sources/) appear quietly
             if not self.p(d).is_dir():
                 self.p(d).mkdir(parents=True, exist_ok=True)
+        missing = {k: v for k, v in AUTOSAVE_DEFAULTS.items() if k not in cfg}
+        if missing:  # settings added within schema 0.2
+            cfg.update(missing)
+            self.save_config(cfg)
         return cfg
 
     def save_config(self, cfg):
@@ -487,10 +493,42 @@ def find_session(home, sid):
     die(f"no session with id {sid}")
 
 
+def current_session(home):
+    """The most recently changed session that is still open (autosave checkpoints), or None."""
+    best = None
+    for f in session_files(home):
+        meta, _ = parse_front_matter(read_text(f))
+        if meta.get("status") == "open" and (best is None or f.stat().st_mtime > best.stat().st_mtime):
+            best = f
+    return best
+
+
+def record_events(home, data, session):
+    n_l = n_e = 0
+    for d in data.get("learning", []):
+        d.setdefault("session", session)
+        append_jsonl(home.p("learning", "ledger.jsonl"), make_learning_event(d))
+        n_l += 1
+    for d in data.get("efficacy", []):
+        d.setdefault("session", session)
+        append_jsonl(home.p("efficacy", "evidence.jsonl"), make_efficacy_event(d))
+        n_e += 1
+    if n_l or n_e:
+        rebuild_views(home)
+    return n_l, n_e
+
+
 def cmd_save_session(a):
     home = find_root(a.root)
     cfg = home.config()
     content = read_input(a).strip()
+    if content and cfg.get("transcripts", "full") != "full":
+        print(f"note: transcript text not stored (the host chose transcripts: {cfg.get('transcripts')})")
+        content = ""
+    events = json.loads(a.events) if getattr(a, "events", None) else None
+    if a.append == "current":
+        found = current_session(home)
+        a.append = found.stem if found else None
     if a.append:
         path = find_session(home, a.append)
         meta, body = parse_front_matter(read_text(path))
@@ -500,14 +538,18 @@ def cmd_save_session(a):
             meta["next_step"] = a.next_step
         if a.themes:
             meta["themes"] = sorted(set(meta.get("themes") or []) | set(a.themes))
+        if a.status:
+            meta["status"] = a.status
+        if a.turns is not None:
+            meta["saved_turns"] = a.turns
         meta["updated"] = iso()
         if content:
             body = body.rstrip() + f"\n\n<!-- checkpoint {now():%H:%M} -->\n\n" + content + "\n"
         write_text(path, dump_front_matter(meta, body))
-        print(f"{meta.get('id', path.stem)}\t{path.relative_to(home.root)}")
+        sid = meta.get("id", path.stem)
+        n = record_events(home, events, sid) if events else (0, 0)
+        print(f"{sid}\t{path.relative_to(home.root)}" + (f"\t{n[0]} learning, {n[1]} evidence (provisional)" if events else ""))
         return 0
-    if cfg.get("transcripts") == "off" and content:
-        die("this host chose transcripts: off. Save a summary with --summary only, or change the setting with the host's consent.")
     started = parse_ts(a.date) if a.date else now()
     sid = f"{started:%Y-%m-%d_%H%M}_{slugify(a.title)}"
     folder = home.p("conversations", f"{started:%Y}")
@@ -527,10 +569,161 @@ def cmd_save_session(a):
         "stances": a.stances or [],
         "runtime": a.runtime or "",
         "transcript": cfg.get("transcripts", "full") if content else "none",
+        "status": a.status or "closed",
     }
+    if a.turns is not None:
+        meta["saved_turns"] = a.turns
     body = f"# {a.title} · {started:%Y-%m-%d %H:%M}\n\n" + (content + "\n" if content else "")
     write_text(path, dump_front_matter(meta, body))
-    print(f"{sid}\t{path.relative_to(home.root)}")
+    n = record_events(home, events, sid) if events else (0, 0)
+    print(f"{sid}\t{path.relative_to(home.root)}" + (f"\t{n[0]} learning, {n[1]} evidence (provisional)" if events else ""))
+    return 0
+
+
+def cmd_confirm(a):
+    """Show (dry run) or confirm the provisional events of a session after the host agreed."""
+    home = find_root(a.root)
+    home.config()
+    sid = a.session
+    if sid in ("last", None):
+        path, meta = latest_session(home)
+        sid = meta.get("id", path.stem) if meta else ""
+    rows = [(f, read_jsonl(home.p(*f))) for f in (("learning", "ledger.jsonl"), ("efficacy", "evidence.jsonl"))]
+    pending = [e for _, r in rows for e in r if e.get("session") == sid and e.get("type") == "learning" and not e.get("confirmed_by_host")]
+    for e in pending:
+        print(f"- {e['theme']} · {e['dimension']} · depth {e['depth']} · intensity {e['intensity']} · agency {e['agency']} · {e.get('evidence', '')}")
+    if not pending:
+        print(f"nothing provisional in session {sid or '?'}")
+        return 0
+    if not a.yes:
+        print("Provisional. Confirm with --yes once the host agreed (correct single events in the dashboard or with forget/log).")
+        return 0
+    for e in rows[0][1]:
+        if e.get("session") == sid:
+            e["confirmed_by_host"] = True
+    write_jsonl(home.p("learning", "ledger.jsonl"), rows[0][1])
+    path = find_session(home, sid)
+    meta, body = parse_front_matter(read_text(path))
+    if meta.get("status") in ("open", "autosaved"):
+        meta["status"] = "closed"
+        write_text(path, dump_front_matter(meta, body))
+    rebuild_views(home)
+    print(f"confirmed {len(pending)} event(s); session {sid} closed")
+    return 0
+
+
+# ----------------------------------------------------------------------------
+# Claude Code: the transcript is saved by a hook, at no token cost
+# ----------------------------------------------------------------------------
+
+SYSTEM_NOISE = re.compile(r"<(system-reminder|command-[a-z-]+|local-command-[a-z-]+)>.*?</\1>", re.S)
+
+
+def parse_claude_code_transcript(path):
+    """Turn a Claude Code session log (JSON Lines) into [(who, text)] with conversation text only."""
+    turns, started = [], None
+    for line in read_text(path).splitlines():
+        try:
+            o = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(o, dict) or o.get("isSidechain") or o.get("isMeta") or o.get("type") not in ("user", "assistant"):
+            continue
+        content = (o.get("message") or {}).get("content")
+        if isinstance(content, str):
+            text = content
+        elif isinstance(content, list):
+            text = "\n\n".join(b.get("text", "") for b in content if isinstance(b, dict) and b.get("type") == "text")
+        else:
+            text = ""
+        text = SYSTEM_NOISE.sub("", text).strip()
+        if not text:
+            continue  # tool calls, tool results, thinking: not part of the conversation
+        started = started or o.get("timestamp")
+        who = "Host" if o["type"] == "user" else "Mind-Mate"
+        if turns and turns[-1][0] == who == "Mind-Mate":
+            turns[-1][1] += "\n\n" + text
+        else:
+            turns.append([who, text])
+    return turns, started
+
+
+def quiet_root(start):
+    if not start:
+        return None
+    cur = Path(start).expanduser().resolve()
+    for base in [cur, *cur.parents]:
+        for cand in (base, base / "MindMate"):
+            if (cand / ".mindmate" / "config.json").exists():
+                return Home(cand)
+    return None
+
+
+def cmd_autosave_hook(a):
+    """Run by Claude Code (Stop, PreCompact, SessionEnd). Never fails loudly: a hook must not disturb the host."""
+    try:
+        data = json.loads(sys.stdin.read() or "{}")
+        home = Home(a.root) if a.root and Home(a.root).exists() else quiet_root(data.get("cwd"))
+        if home is None:
+            return 0
+        cfg = home.config()
+        if cfg.get("autosave", "on") != "on" or cfg.get("transcripts", "full") != "full" or not data.get("transcript_path"):
+            return 0
+        turns, started = parse_claude_code_transcript(Path(data["transcript_path"]).expanduser())
+        if not turns:
+            return 0
+        sid = str(data.get("session_id") or "unknown")
+        tag = slugify(sid, 8)
+        path = next((f for f in session_files(home) if f.stem.endswith(f"claude-code-{tag}")), None)
+        when = parse_ts(started) if started else now()
+        if path:
+            meta, _ = parse_front_matter(read_text(path))
+        else:
+            meta = {"id": f"{when:%Y-%m-%d_%H%M}_claude-code-{tag}", "date": iso(when), "title": "Claude Code session",
+                    "summary": "", "next_step": "", "themes": [], "stances": [], "runtime": "code",
+                    "transcript": "full", "status": "open", "claude_code_session": sid}
+            path = home.p("conversations", f"{when:%Y}", f"{meta['id']}.md")
+        meta["saved_turns"] = sum(1 for who, _ in turns if who == "Host")
+        meta["updated"] = iso()
+        if data.get("hook_event_name") == "SessionEnd" and meta.get("status") == "open":
+            meta["status"] = "autosaved"
+        body = f"# {meta.get('title', 'Claude Code session')} · {when:%Y-%m-%d %H:%M}\n\n" + \
+            "\n\n".join(f"**{who}:** {text}" for who, text in turns) + "\n"
+        write_text(path, dump_front_matter(meta, body))
+        if cfg.get("transcript_capture") != "hook":
+            cfg["transcript_capture"] = "hook"
+            home.save_config(cfg)
+    except Exception as e:  # noqa: BLE001  (log quietly, never break Claude Code)
+        try:
+            log = (home.p(".mindmate", "autosave-hook.log") if "home" in locals() and home else None)
+            if log:
+                with open(log, "a", encoding="utf-8", newline="\n") as f:
+                    f.write(f"{iso()} {type(e).__name__}: {e}\n")
+        except Exception:  # noqa: BLE001
+            pass
+    return 0
+
+
+def cmd_claude_code_setup(a):
+    home = find_root(a.root)
+    cfg = home.config()
+    command = f'"{sys.executable}" "{Path(__file__).resolve()}" --root "{home.root}" autosave-hook'
+    target = home.p(".claude", "settings.json")
+    settings = json.loads(read_text(target)) if target.exists() else {}
+    hooks = settings.setdefault("hooks", {})
+    for event in ("Stop", "PreCompact", "SessionEnd"):
+        entries = [e for e in hooks.get(event, []) if "autosave-hook" not in json.dumps(e)]
+        entries.append({"hooks": [{"type": "command", "command": command}]})
+        hooks[event] = entries
+    print(f"Plan: add an auto-save hook to {target}, used whenever Claude Code runs in this folder:")
+    print(json.dumps(settings, indent=2))
+    if not a.yes:
+        print("Dry run: nothing written. Re-run with --yes once the host agreed.")
+        return 0
+    write_text(target, json.dumps(settings, indent=2) + "\n")
+    cfg["transcript_capture"] = "hook"
+    home.save_config(cfg)
+    print("Done. Start Claude Code from this folder; if it asks you to review the new hook (/hooks), approve it.")
     return 0
 
 
@@ -715,7 +908,8 @@ def view_depth(home):
         for e in shown:
             ev = f" · {e['evidence']}" if e.get("evidence") else ""
             ses = f" · [{e['session']}]" if e.get("session") else ""
-            out += f"- {str(e.get('ts', ''))[:10]} · {e['depth']} {lab['depth'][int(e['depth'])]}{ev}{ses}\n"
+            prov = "" if e.get("confirmed_by_host", True) else " (?)"
+            out += f"- {str(e.get('ts', ''))[:10]} · {e['depth']} {lab['depth'][int(e['depth'])]}{prov}{ev}{ses}\n"
         out += "\n"
     return out
 
@@ -1359,11 +1553,22 @@ def cmd_brief(a):
     cfg = home.config()
     ensure_fresh_views(home)
     install_dashboard(home)
+    for f in session_files(home):  # a new conversation began: sessions left open are over (auto-saved, not closed)
+        m, b = parse_front_matter(read_text(f))
+        if m.get("status") == "open" and now().timestamp() - f.stat().st_mtime > 30 * 60:
+            m["status"] = "autosaved"
+            write_text(f, dump_front_matter(m, b))
     lab = LABELS[home.lang()]
     t = now()
     out = [f"# Mind-Mate brief · {t:%Y-%m-%d %H:%M}", ""]
     out.append(f"Host: {cfg.get('host_name') or '?'} · language: {cfg.get('language')} · "
                f"NEXT invitations: {cfg.get('next_invitations')} · transcripts: {cfg.get('transcripts')}")
+    if cfg.get("autosave", "on") == "on":
+        capture = ("Claude Code hook saves the transcript: checkpoints carry insights only, no transcript text"
+                   if cfg.get("transcript_capture") == "hook" else "checkpoints carry the new turns since the last one")
+        out.append(f"Auto-save: every {cfg.get('autosave_every', 4)} host messages · {capture}")
+    else:
+        out.append("Auto-save: off (the host's choice; save only at the close)")
     out.append("")
 
     path, meta = latest_session(home)
@@ -1377,6 +1582,13 @@ def cmd_brief(a):
             out.append(f"- summary: {meta['summary']}")
         if meta.get("next_step"):
             out.append(f"- next step the host committed to: **{meta['next_step']}**")
+        if meta.get("status") in ("open", "autosaved"):
+            sid_last = meta.get("id", path.stem)
+            prov = [e for e in home.ledger() if e.get("session") == sid_last and not e.get("confirmed_by_host")]
+            out.append(f"- NOT CLOSED (auto-saved). In one line, ask the host to confirm or correct the summary"
+                       f"{' and ' + str(len(prov)) + ' provisional learning event(s)' if prov else ''}; then `mm.py confirm --session {sid_last} --yes`")
+            for e in prov[:4]:
+                out.append(f"  - provisional: {e['theme']} · {e['dimension']} · depth {e['depth']} · agency {e['agency']}")
     else:
         out.append("- none yet: this is the first meeting (see references/onboarding.md)")
     out.append("")
@@ -1570,6 +1782,8 @@ def cmd_config(a):
             "updates_channel": CHANNEL_MODES,
             "update_track": UPDATE_TRACKS,
             "channel_messages": ["on", "off"],
+            "autosave": ["on", "off"],
+            "transcript_capture": ["mind-mate", "hook"],
         }
         if key in allowed:
             _choice(key, value, allowed[key])
@@ -1577,6 +1791,8 @@ def cmd_config(a):
             value = _int_in(key, value, 1, 365)
         elif key == "update_check_days":
             value = _int_in(key, value, 1, 30)
+        elif key == "autosave_every":
+            value = _int_in(key, value, 1, 20)
         elif key != "host_name":
             die(f"unknown or protected setting {key!r}")
         cfg[key] = value
@@ -1630,8 +1846,21 @@ def build_parser():
     s.add_argument("--stances", nargs="*")
     s.add_argument("--runtime", choices=["cowork", "code", "web", "other"])
     s.add_argument("--date", help="session start, ISO format (default: now)")
-    s.add_argument("--append", metavar="SESSION_ID", help="append a checkpoint to an existing session")
+    s.add_argument("--append", metavar="SESSION_ID", help="append a checkpoint to a session; 'current' = the open one")
+    s.add_argument("--status", choices=SESSION_STATUS, help="open (checkpoints running), autosaved, closed (default for new)")
+    s.add_argument("--turns", type=int, help="host messages saved so far (lets the Mind-Mate append only new turns)")
+    s.add_argument("--events", help='inline JSON {"learning": [...], "efficacy": [...]}, provisional unless confirmed')
     s.set_defaults(fn=cmd_save_session)
+
+    s = sub.add_parser("confirm", help="show, or with --yes confirm, a session's provisional learning events")
+    s.add_argument("--session", default="last")
+    s.add_argument("--yes", action="store_true")
+    s.set_defaults(fn=cmd_confirm)
+
+    sub.add_parser("autosave-hook", help="(for Claude Code hooks) save the session transcript from Claude Code's log").set_defaults(fn=cmd_autosave_hook)
+    s = sub.add_parser("claude-code-setup", help="add the auto-save hook to this folder's .claude/settings.json (dry run unless --yes)")
+    s.add_argument("--yes", action="store_true")
+    s.set_defaults(fn=cmd_claude_code_setup)
 
     s = sub.add_parser("log", help="record one learning event")
     s.add_argument("--theme", required=True)

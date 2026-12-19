@@ -44,6 +44,9 @@ themes: [Hannah Arendt: natality, Facilitation]
 stances: [midwife, lab-partner]
 runtime: cowork                          # cowork | code | web | other
 transcript: full                         # full | summary | off | none
+status: closed                           # open (auto-save checkpoints running) | autosaved (left without the ritual) | closed
+saved_turns: 12                          # host messages saved so far (auto-save)
+claude_code_session: 00893aaf-…          # only for transcripts written by the Claude Code hook
 updated: 2026-12-19T15:10:00             # only after an --append checkpoint
 ---
 # First meeting · 2026-12-19 14:30
@@ -116,7 +119,7 @@ Rubrics: `skill/mind-mate/references/learning-model.md`.
 }
 ```
 
-`language`: en, de (views); `next_invitations`: off, gentle, active; `transcripts`: full, summary, off; `updates_channel`: on, off, ask; `update_track`: seed, park; `update_check_days`: 1-30; `channel_messages`: on, off; `feed_url` must point to an allowed channel host and is not settable through `mm.py config`; `cloud_sync` is reserved and cannot be changed through `mm.py config` until a Loyalty-reviewed cloud design exists.
+`language`: en, de (views); `next_invitations`: off, gentle, active; `transcripts`: full, summary, off; `updates_channel`: on, off, ask; `update_track`: seed, park; `update_check_days`: 1-30; `channel_messages`: on, off; `feed_url` must point to an allowed channel host and is not settable through `mm.py config`; `autosave`: on, off; `autosave_every`: 1-20 host messages; `transcript_capture`: mind-mate (the Mind-Mate writes turns at checkpoints) or hook (Claude Code's hook writes the transcript, set by `mm.py claude-code-setup` or the hook's first run). Provisional events carry `confirmed_by_host: false` until `mm.py confirm` or a dashboard save. In Claude Code, `.claude/settings.json` in the folder may hold the auto-save hook. `cloud_sync` is reserved and cannot be changed through `mm.py config` until a Loyalty-reviewed cloud design exists.
 
 ## The channel feed (`channel/feed.json` in the repository)
 
