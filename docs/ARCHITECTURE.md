@@ -24,7 +24,16 @@
    │  Claude + mind-mate skill │  ◄──  is processed by the model provider;
    │  SKILL.md + references    │       the memory is not stored there by
    └──────────────────────────┘        the Mind-Mate
+
+   inward only:  github.com/…/channel/feed.json ──GET──► channel.py ──► .mindmate/channel/
+                 (new releases, messages)                (allowlisted hosts, checksums, no body)
+
+   in the host's browser:  dashboard.html ◄──► the folder   (File System Access; CSP: no network)
 ```
+
+**The update channel** (`scripts/channel.py`) is the only code that may use the network. It downloads the project feed when a check is due (at most daily, triggered by the Mind-Mate at session start, no background process), stores a validated copy, and on the host's yes downloads a release file and verifies its SHA-256 checksum. `mm.py` only reads the cache, so the engine itself stays network-free.
+
+**The Control Dashboard** (`assets/dashboard.html`, copied into the host folder) is a single HTML file with inline code and a Content-Security-Policy of `default-src 'none'`. In Chromium browsers it asks the host for access to the folder (File System Access API) and reads and writes the same formats as `mm.py`; elsewhere it reads a folder selection read-only. Its core logic is tested in Node against folders written by `mm.py` (`tests/test_dashboard.py`). Writes are refused if a file changed on disk after it was loaded.
 
 ## Components
 
@@ -47,7 +56,10 @@
 | Plain Markdown and JSONL, no database | readable by the host, portable, diffable, future-proof; ownership you can see | sizes make it slow (unlikely for one person) |
 | Ledger as source of truth, views generated | views can be redesigned without touching history; host edits never corrupt the record | |
 | BM25 keyword search, no embeddings | zero dependencies, no model download, transparent; one person's corpus is small | v0.3: optional local embeddings |
-| No network code at all, enforced by CI | makes promise 3 of the Loyalty Charter checkable rather than a policy | never weakened without Loyalty review |
+| Network only in `channel.py`, GET only, allowlisted hosts, enforced by CI | keeps promise 3 checkable: nothing about the host can leave, while every installation can still hear from the project | any widening needs a Loyalty review |
+| A pull-based feed on GitHub, not a server | no accounts, no registry of installations, nothing to operate; GitHub sees only IP and time of a download | if the community needs richer two-way features |
+| Install only after a yes, from verified files | updates are the host's choice; checksums protect against corrupted or tampered downloads | v0.4+: signatures independent of GitHub |
+| Dashboard as a local file with a sealed CSP | ownership you can click: hosts edit their memory without a server, an account or network access | Safari and Firefox lack folder write access; a localhost mode could fill the gap |
 | Scores proposed by the Mind-Mate, confirmed by the host | contestability; NEXT's legitimacy conditions applied to a judgment about a person | |
 | One companion with five stances, not five personas | continuity of relationship; simpler for hosts; stances are named so hosts can steer | open question in DELIBERATION.md |
 | The host posts outbox items themselves | loyalty (nothing leaves without them) and agency (the act of contributing is a mastery experience) | |

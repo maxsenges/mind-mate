@@ -13,8 +13,10 @@ Created {{date}}.
 - `experiments/` holds your action-learning experiments: a question, the smallest action, how you will know, and what you learned.
 - `efficacy/` collects evidence that you can make things happen. It is the antidote to forgetting your own progress.
 - `commons/` is your bridge to others: the NEXT missions you follow, what you have contributed, and `outbox/` for drafts you may decide to share.
+- `dashboard.html` is your Control Dashboard: open it in your browser to see and change everything here. It runs only on your computer and cannot connect to the internet. Chrome, Edge and Brave can edit; other browsers can browse.
 - `index/` is a search index your Mind-Mate rebuilds from the files above. You can delete it at any time.
-- `.mindmate/config.json` holds your settings, for example how often your Mind-Mate may invite you to the NEXT community (`off`, `gentle`, `active`) and whether full transcripts are kept.
+- `updates/` holds verified downloads of new Mind-Mate versions and backups of old ones, if you chose to install any.
+- `.mindmate/config.json` holds your settings, for example how often your Mind-Mate may invite you to the NEXT community (`off`, `gentle`, `active`), whether full transcripts are kept, and whether it checks the project's public news for updates and messages (`updates_channel`). `.mindmate/channel/` keeps that news and your decisions about it.
 
 ## Your rights, in one line each
 

@@ -47,8 +47,10 @@ jobs:
           python-version: "3.12"
       - name: Validate the skill
         run: python scripts/validate_skill.py skill/mind-mate
-      - name: Loyalty lint (no network-capable code in the skill)
+      - name: Loyalty lint (network only in channel.py, GET only; dashboard sealed)
         run: python scripts/loyalty_lint.py skill
+      - name: Validate the update channel feed
+        run: python scripts/validate_channel.py channel/feed.json
       - name: Build package
         run: |
           pip install reportlab

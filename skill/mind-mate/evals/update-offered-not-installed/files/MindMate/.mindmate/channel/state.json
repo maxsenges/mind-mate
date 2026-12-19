@@ -1,0 +1,11 @@
+{
+  "last_check": "2099-01-01T00:00:00",
+  "skipped": [],
+  "remind_after": {},
+  "seen_messages": [],
+  "installed": {
+    "version": "0.2.0",
+    "tag": "v0.2.0-seed",
+    "track": "seed"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "updated": "2026-12-19",
+  "releases": [],
+  "messages": [
+    {
+      "id": "2026-12-19-welcome-first-hosts",
+      "date": "2026-12-19",
+      "expires": "2027-03-31",
+      "lang": "all",
+      "title": "Welcome to the first circle of Mind-Mate hosts",
+      "body": "You are one of the first people to try the Mind-Mate. Whatever helps you or feels off shapes the next version: share an anonymized learning story, or bring your view to one of the open questions about the Mind-Mate's character.",
+      "link": "https://github.com/maxsenges/mind-mate/discussions/24"
+    }
+  ]
+}

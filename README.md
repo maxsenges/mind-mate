@@ -13,6 +13,11 @@ It is built on three commitments:
 2. **The NEXT worldview.** The Mind-Mate sees the world through the [Next Societal Operating System](https://nextsociety.ieb.net): AI should augment human agency, not automate it away. Its One Rule comes from NEXT's Mission 1: *scaffold, never substitute.*
 3. **A disclosed bias toward action.** Self-efficacy, action-learning, experiments, co-creation, peer production and political participation (strictly non-partisan), including an invitation to the NEXT community and its missions, which the host can dial to off, gentle or active.
 
+## What's new in 0.2
+
+- **Update channel.** Every installed Mind-Mate can hear about new versions and short messages from the project. It only downloads a public feed and sends nothing about the host; hosts decide about every update (install, skip, later) and can switch it off. → [channel/](channel/README.md)
+- **Control Dashboard.** `dashboard.html` in every host's folder: browse and amend settings, conversations, learning, experiments, evidence and updates in the browser. It cannot connect to the internet. Try it with sample data: open [the file](skill/mind-mate/assets/dashboard.html) locally and choose *Explore with sample data*.
+
 ## For hosts: install it
 
 Download `MindMate_Package.zip` from the [releases page](https://github.com/maxsenges/mind-mate/releases) (until the first Park release, the newest *seed* pre-release is the one to try), unzip it, and follow *How to Install Your Mind-Mate* inside. In short: upload the skill to Claude, create a Claude Cowork project on an empty folder on your computer, paste the project instructions, say hello. Full memory needs Claude Cowork (Claude Desktop) or Claude Code; in plain web chat it runs in a reduced *travel mode*.
@@ -40,8 +45,11 @@ skill/mind-mate/            the skill itself (this is what gets packaged)
 ├── references/             loaded on demand: loyalty, NEXT worldview, onboarding, memory protocol,
 │                           stances, learning model, action-learning, NEXT community
 ├── scripts/mm.py           the local memory engine (Python stdlib, no network)
+├── scripts/channel.py      the update channel: the only network access, downloads only
+├── assets/dashboard.html   the Control Dashboard, copied into every host's folder
 ├── assets/templates/       files a new host folder starts with
 └── evals/                  behaviour tests (not packaged)
+channel/feed.json           releases and messages that reach every installed Mind-Mate
 docs/                       install guide, architecture, data model, deliberation, GitHub setup, sources
 scripts/                    build, validation, loyalty lint, PDF guide, GitHub bootstrap
 tests/                      unittest suite

@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="mindmate-dashboard" content="0.2.0">
+<title>Mind-Mate · Control Dashboard</title>
+<style>
+:root{--bg:#f6f8f7;--card:#fff;--ink:#1d2b2a;--muted:#5b6b68;--accent:#2f6f5e;--accent-ink:#fff;--soft:#e8f1ed;--line:#d5e1dc;--warn:#8a4b00;--warn-bg:#fff4e0;--bad:#a3271b;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#121816;--card:#1a2220;--ink:#e3ebe8;--muted:#9fb0ab;--accent:#5fb39b;--accent-ink:#0d1412;--soft:#1f2d29;--line:#2c3a36;--warn:#f0b860;--warn-bg:#2d2414;--bad:#ff8a7d;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;padding:.8rem 1.2rem;border-bottom:1px solid var(--line);background:var(--card)}
+header h1{font-size:1.1rem;margin:0}header .folder{color:var(--muted);font-size:.9rem}
+.badge{display:inline-block;padding:.1rem .5rem;border-radius:999px;font-size:.75rem;background:var(--soft);color:var(--accent);font-weight:600}
+.badge.warn{background:var(--warn-bg);color:var(--warn)}
+nav{display:flex;flex-wrap:wrap;gap:.25rem;padding:.5rem 1rem;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+nav button{border:0;background:none;color:var(--muted);padding:.4rem .7rem;border-radius:8px;cursor:pointer;font:inherit}
+nav button.active{background:var(--soft);color:var(--accent);font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:1.2rem}
+.grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem 1.1rem;margin-bottom:1rem}
+.card h2{font-size:1rem;margin:0 0 .6rem}.card h3{font-size:.95rem;margin:.8rem 0 .4rem}
+.muted{color:var(--muted)}.small{font-size:.85rem}
+.big{font-size:1.8rem;font-weight:700;color:var(--accent)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:.4rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
+button.btn{font:inherit;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);padding:.35rem .8rem;border-radius:8px;cursor:pointer}
+button.btn.ghost{background:none;color:var(--accent)}button.btn.danger{border-color:var(--bad);background:none;color:var(--bad)}
+button.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+label{display:block;font-size:.85rem;color:var(--muted);margin:.5rem 0 .15rem}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:.35rem .5rem;width:100%}
+input[type=checkbox]{width:auto}
+textarea{min-height:12rem;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85rem}
+.fields{display:grid;gap:.3rem 1rem;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.bar{height:.6rem;background:var(--soft);border-radius:4px;overflow:hidden}.bar span{display:block;height:100%;background:var(--accent)}
+.md h1,.md h2,.md h3{font-size:1rem;margin:.8rem 0 .3rem}.md p{margin:.3rem 0}
+.notice{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:.6rem .9rem;margin-bottom:1rem}
+.hero{max-width:640px;margin:3rem auto;text-align:center}.hero p{color:var(--muted)}
+#toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:.5rem 1rem;border-radius:8px;display:none;z-index:9}
+.msg{border-left:3px solid var(--accent);padding:.3rem .8rem;margin:.6rem 0}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<nav id="tabs"></nav>
+<main id="view"></main>
+<input type="file" id="dirinput" webkitdirectory multiple hidden>
+<div id="toast" role="status"></div>
+<script>
+// ==CORE START==
+// Everything between CORE START and CORE END is pure logic with no browser dependency.
+// tests/test_dashboard.py runs it in Node against real Mind-Mate folders to make sure the
+// dashboard writes exactly the formats mm.py reads (see docs/DATA_MODEL.md).
+const MM = (() => {
+  const DIMENSIONS = ["head", "heart", "hand", "polis"];
+  const DEPTH = { en: ["spark", "explore", "understand", "apply", "own", "contribute"],
+                  de: ["Funke", "Erkunden", "Verstehen", "Anwenden", "Beherrschen", "Beitragen"] };
+  const DIM_LABEL = { en: { head: "head", heart: "heart", hand: "hand", polis: "polis" },
+                      de: { head: "Kopf", heart: "Herz", hand: "Hand", polis: "Polis" } };
+  const MODES = ["talk", "read", "practice", "create", "share", "reflect"];
+  const SOURCES = ["mastery", "vicarious", "persuasion", "state"];
+  const ATTRIBUTIONS = ["effort", "strategy", "ability", "luck", "others", "circumstances", "unclear"];
+  const STATUSES = ["planned", "running", "done", "dropped"];
+  const CONSENT = ["pending", "given", "withdrawn"];
+  const SETTINGS = {
+    host_name: { type: "text" },
+    language: { type: "choice", options: ["en", "de"] },
+    next_invitations: { type: "choice", options: ["off", "gentle", "active"] },
+    transcripts: { type: "choice", options: ["full", "summary", "off"] },
+    heat_half_life_days: { type: "int", min: 1, max: 365 },
+    updates_channel: { type: "choice", options: ["on", "off", "ask"] },
+    update_track: { type: "choice", options: ["seed", "park"] },
+    update_check_days: { type: "int", min: 1, max: 30 },
+    channel_messages: { type: "choice", options: ["on", "off"] },
+  };
+  const LINK_HOSTS = ["github.com", "nextsociety.ieb.net", "next.ieb.net", "next-society.zulipchat.com", "claude.com", "support.claude.com"];
+  const TEXT_FILES = ["host.md", "compass.md", "commons/next.md", "commons/contributions.md"];
+
+  class ConflictError extends Error {}
+
+  const pad = (n) => String(n).padStart(2, "0");
+  function isoNow(d = new Date()) {
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+  const today = (d = new Date()) => isoNow(d).slice(0, 10);
+  function parseTs(s) { const t = String(s || ""); return new Date(t.length <= 10 ? t + "T00:00:00" : t.slice(0, 19)); }
+
+  function slugify(text, maxlen = 48) {
+    let t = String(text ?? "").normalize("NFKD").replace(/ß/g, "ss").replace(/[\u0300-\u036f]/g, "");
+    t = t.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase();
+    if (t.length > maxlen) {
+      const cut = t.slice(0, maxlen + 1);
+      t = cut.slice(Math.floor(maxlen / 2)).includes("-") ? cut.slice(0, cut.lastIndexOf("-")) : t.slice(0, maxlen);
+    }
+    return t.replace(/^-+|-+$/g, "") || "untitled";
+  }
+
+  function parseFrontMatter(text) {
+    const meta = {};
+    let body = text;
+    if (text.startsWith("---\n")) {
+      const end = text.indexOf("\n---", 4);
+      if (end !== -1) {
+        const block = text.slice(4, end);
+        body = text.slice(end + 4).replace(/^\n+/, "");
+        for (const line of block.split("\n")) {
+          const i = line.indexOf(":");
+          if (i === -1 || line.trimStart().startsWith("#")) continue;
+          const k = line.slice(0, i).trim();
+          let v = line.slice(i + 1).trim();
+          if (v.length >= 2 && v[0] === '"' && v[v.length - 1] === '"') {
+            try { v = JSON.parse(v); } catch { v = v.slice(1, -1); }
+          } else if (v.startsWith("[") && v.endsWith("]")) {
+            v = v.slice(1, -1).split(",").map((x) => x.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+          } else if (v.length >= 2 && v[0] === v[v.length - 1] && v[0] === "'") {
+            v = v.slice(1, -1);
+          }
+          meta[k] = v;
+        }
+      }
+    }
+    return { meta, body };
+  }
+
+  function fmValue(v) {
+    if (Array.isArray(v)) return "[" + v.map((x) => String(x).replace(/,/g, ";")).join(", ") + "]";
+    v = (v === null || v === undefined ? "" : String(v)).replace(/\n/g, " ").trim();
+    if (v && ("[{'\"".includes(v[0]) || v.includes(": ") || v.startsWith("#"))) v = JSON.stringify(v);
+    return v;
+  }
+
+  function dumpFrontMatter(meta, body) {
+    const lines = ["---", ...Object.entries(meta).map(([k, v]) => `${k}: ${fmValue(v)}`), "---", ""];
+    return lines.join("\n") + "\n" + body;
+  }
+
+  function parseJSONL(text) {
+    return String(text || "").split("\n").map((l) => l.trim()).filter(Boolean).map((l) => JSON.parse(l));
+  }
+  const dumpJSONL = (rows) => rows.map((r) => JSON.stringify(r) + "\n").join("");
+
+  function intIn(name, v, lo, hi) {
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < lo || n > hi) throw new Error(`${name} must be a whole number from ${lo} to ${hi}`);
+    return n;
+  }
+  function choice(name, v, options) {
+    if (!options.includes(v)) throw new Error(`${name} must be one of: ${options.join(", ")}`);
+    return v;
+  }
+
+  function cleanEvent(f, base = {}) {
+    const theme = String(f.theme ?? base.theme ?? "").trim();
+    if (!theme) throw new Error("a learning event needs a theme");
+    return {
+      ts: base.ts || isoNow(), type: "learning", theme, theme_id: slugify(theme),
+      dimension: choice("dimension", f.dimension ?? base.dimension, DIMENSIONS),
+      depth: intIn("depth", f.depth ?? base.depth, 0, 5),
+      intensity: intIn("intensity", f.intensity ?? base.intensity, 1, 5),
+      agency: intIn("agency", f.agency ?? base.agency, 1, 5),
+      minutes: intIn("minutes", f.minutes ?? base.minutes ?? 0, 0, 100000),
+      mode: choice("mode", f.mode ?? base.mode ?? "practice", MODES),
+      evidence: String(f.evidence ?? base.evidence ?? "").trim(),
+      session: String(base.session ?? f.session ?? ""),
+      confirmed_by_host: true,
+    };
+  }
+
+  function cleanEvidence(f, base = {}) {
+    const text = String(f.text ?? base.text ?? "").trim();
+    if (!text) throw new Error("evidence needs a text");
+    const theme = String(f.theme ?? base.theme ?? "").trim();
+    return {
+      ts: base.ts || isoNow(), type: "efficacy",
+      source: choice("source", f.source ?? base.source, SOURCES), text, theme,
+      theme_id: theme ? slugify(theme) : "",
+      attribution: choice("attribution", f.attribution ?? base.attribution ?? "unclear", ATTRIBUTIONS),
+      session: String(base.session ?? ""),
+    };
+  }
+
+  function themeStats(ledger, halfLife = 30, now = new Date()) {
+    const stats = {};
+    for (const e of ledger) {
+      const id = e.theme_id || slugify(e.theme);
+      const s = (stats[id] ||= { id, theme: e.theme, events: [], dims: {}, heat: 0, minutes: 0, sessions: new Set(), depth: 0, agency: [], last: null });
+      const ts = parseTs(e.ts);
+      s.theme = e.theme || s.theme;
+      s.events.push(e);
+      s.dims[e.dimension] = (s.dims[e.dimension] || 0) + 1;
+      const age = Math.max((now - ts) / 86400000, 0);
+      s.heat += Number(e.intensity || 1) * Math.pow(0.5, age / halfLife);
+      s.minutes += Number(e.minutes || 0);
+      if (e.session) s.sessions.add(e.session);
+      s.depth = Math.max(s.depth, Number(e.depth || 0));
+      s.agency.push(Number(e.agency || 3));
+      if (!s.last || ts > s.last) s.last = ts;
+    }
+    return Object.values(stats).map((s) => ({ ...s, dim: Object.entries(s.dims).sort((a, b) => b[1] - a[1])[0][0],
+      agencyAvg: s.agency.reduce((a, b) => a + b, 0) / s.agency.length, sessionCount: s.sessions.size || s.events.length }))
+      .sort((a, b) => b.heat - a.heat);
+  }
+
+  function balance(ledger, days = 90, now = new Date()) {
+    const cut = new Date(now - days * 86400000);
+    const sum = { head: 0, heart: 0, hand: 0, polis: 0 };
+    for (const e of ledger) if (parseTs(e.ts) >= cut) sum[e.dimension] = (sum[e.dimension] || 0) + (Number(e.minutes) || 1);
+    const total = Object.values(sum).reduce((a, b) => a + b, 0);
+    return Object.fromEntries(DIMENSIONS.map((d) => [d, total ? sum[d] / total : 0]));
+  }
+
+  function agencyDelta(ledger, now = new Date()) {
+    const win = (a, b) => ledger.filter((e) => { const t = parseTs(e.ts); return t >= a && t < b; }).map((e) => Number(e.agency));
+    const avg = (xs) => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+    const d30 = new Date(now - 30 * 86400000), d60 = new Date(now - 60 * 86400000);
+    return { recent: avg(win(d30, new Date(+now + 86400000))), before: avg(win(d60, d30)) };
+  }
+
+  const vtuple = (v) => (String(v).match(/^(\d+)\.(\d+)\.(\d+)$/) || [0, 0, 0, 0]).slice(1).map(Number);
+  const vcmp = (a, b) => { const x = vtuple(a), y = vtuple(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
+
+  function availableUpdates(feed, state, cfg, installed) {
+    const t = today(), track = cfg.update_track || "seed";
+    const inst = installed || { version: "0.0.0", track: "dev" };
+    return (feed?.releases || []).filter((r) => {
+      if (track === "park" && r.track !== "park") return false;
+      const newer = vcmp(r.version, inst.version) > 0;
+      const parkOfSeed = vcmp(r.version, inst.version) === 0 && inst.track === "seed" && r.track === "park";
+      return (newer || parkOfSeed) && !(state.skipped || []).includes(r.tag);
+    }).map((r) => ({ ...r, postponed: ((state.remind_after || {})[r.tag] || "") > t }))
+      .sort((a, b) => vcmp(b.version, a.version));
+  }
+
+  function messages(feed, state, cfg) {
+    const t = today(), lang = cfg.language || "en";
+    return (feed?.messages || []).filter((m) => (!m.expires || m.expires >= t) && ["all", lang].includes(m.lang || "all"))
+      .map((m) => ({ ...m, seen: (state.seen_messages || []).includes(m.id) }));
+  }
+
+  function safeLink(url) {
+    const m = String(url || "").match(/^https:\/\/([^/:?#]+)(\/\S*)?$/);
+    return m && LINK_HOSTS.some((h) => m[1] === h || m[1].endsWith("." + h)) ? url : "";
+  }
+
+  // A Store holds one Mind-Mate folder, accessed through an adapter with
+  // read(path) -> text|null, write(path, text), remove(path), list(dir) -> [{name, kind}],
+  // mtime(path) -> number|null, and a boolean `writable`.
+  class Store {
+    constructor(fs) { this.fs = fs; this.mtimes = {}; }
+    get writable() { return !!this.fs.writable; }
+
+    async read(path) {
+      const t = await this.fs.read(path);
+      if (t !== null) this.mtimes[path] = await this.fs.mtime(path);
+      return t;
+    }
+    async write(path, text) {
+      if (!this.writable) throw new Error("This folder is open read-only.");
+      const known = this.mtimes[path], cur = await this.fs.mtime(path);
+      if (known !== undefined && cur !== null && cur > known) throw new ConflictError(path);
+      await this.fs.write(path, text);
+      this.mtimes[path] = await this.fs.mtime(path);
+    }
+    async remove(path) {
+      if (!this.writable) throw new Error("This folder is open read-only.");
+      await this.fs.remove(path);
+      delete this.mtimes[path];
+    }
+    async readJSON(path, fallback) { const t = await this.read(path); return t ? JSON.parse(t) : fallback; }
+
+    async loadMarkdownDir(dir) {
+      const out = [];
+      for (const e of await this.fs.list(dir)) {
+        if (e.kind === "file" && e.name.endsWith(".md")) {
+          const path = `${dir}/${e.name}`;
+          out.push({ path, name: e.name.slice(0, -3), ...parseFrontMatter(await this.read(path)) });
+        }
+      }
+      return out;
+    }
+
+    async load() {
+      const cfg = await this.read(".mindmate/config.json");
+      if (!cfg) throw new Error("This is not a Mind-Mate folder (no .mindmate/config.json).");
+      this.config = JSON.parse(cfg);
+      this.texts = {};
+      for (const p of TEXT_FILES) this.texts[p] = (await this.read(p)) ?? "";
+      this.ledger = parseJSONL(await this.read("learning/ledger.jsonl"));
+      this.evidence = parseJSONL(await this.read("efficacy/evidence.jsonl"));
+      this.sessions = [];
+      for (const y of await this.fs.list("conversations")) {
+        if (y.kind === "directory") this.sessions.push(...await this.loadMarkdownDir(`conversations/${y.name}`));
+      }
+      this.sessions.sort((a, b) => String(b.meta.id || b.name).localeCompare(String(a.meta.id || a.name)));
+      this.experiments = (await this.loadMarkdownDir("experiments")).sort((a, b) => b.name.localeCompare(a.name));
+      this.outbox = (await this.loadMarkdownDir("commons/outbox")).sort((a, b) => b.name.localeCompare(a.name));
+      const cache = await this.readJSON(".mindmate/channel/feed.json", {});
+      this.feed = cache.feed || null;
+      this.feedFetched = cache.fetched_at || null;
+      this.channelState = await this.readJSON(".mindmate/channel/state.json", {});
+      for (const k of ["skipped", "seen_messages"]) this.channelState[k] ||= [];
+      this.channelState.remind_after ||= {};
+      return this;
+    }
+
+    async saveLedger() { await this.write("learning/ledger.jsonl", dumpJSONL(this.ledger)); }
+    async saveEvidence() { await this.write("efficacy/evidence.jsonl", dumpJSONL(this.evidence)); }
+    async saveChannelState() { await this.write(".mindmate/channel/state.json", JSON.stringify(this.channelState, null, 2) + "\n"); }
+
+    async saveSettings(changes) {
+      const cfg = { ...this.config };
+      for (const [k, v] of Object.entries(changes)) {
+        const spec = SETTINGS[k];
+        if (!spec) throw new Error(`unknown setting ${k}`);
+        cfg[k] = spec.type === "int" ? intIn(k, v, spec.min, spec.max) : spec.type === "choice" ? choice(k, v, spec.options) : String(v).trim();
+      }
+      await this.write(".mindmate/config.json", JSON.stringify(cfg, null, 2) + "\n");
+      this.config = cfg;
+    }
+
+    async saveText(path, text) {
+      if (!TEXT_FILES.includes(path)) throw new Error(`not an editable text file: ${path}`);
+      await this.write(path, text);
+      this.texts[path] = text;
+    }
+
+    async updateDoc(list, path, metaChanges, body) {
+      const doc = this[list].find((d) => d.path === path);
+      if (!doc) throw new Error(`not found: ${path}`);
+      const meta = { ...doc.meta, ...metaChanges, updated: isoNow() };
+      const text = dumpFrontMatter(meta, body ?? doc.body);
+      await this.write(path, text);
+      Object.assign(doc, parseFrontMatter(text));
+    }
+
+    async updateSession(path, f) {
+      const themes = typeof f.themes === "string" ? f.themes.split(",").map((x) => x.trim()).filter(Boolean) : f.themes;
+      const meta = {};
+      for (const k of ["title", "summary", "next_step"]) if (f[k] !== undefined) meta[k] = f[k];
+      if (themes) meta.themes = themes;
+      await this.updateDoc("sessions", path, meta, f.body);
+    }
+
+    async deleteSession(path) {
+      const doc = this.sessions.find((d) => d.path === path);
+      if (!doc) throw new Error(`not found: ${path}`);
+      const id = doc.meta.id || doc.name;
+      const keepL = this.ledger.filter((e) => e.session !== id), keepE = this.evidence.filter((e) => e.session !== id);
+      if (keepL.length !== this.ledger.length) { this.ledger = keepL; await this.saveLedger(); }
+      if (keepE.length !== this.evidence.length) { this.evidence = keepE; await this.saveEvidence(); }
+      await this.remove(path);
+      this.sessions = this.sessions.filter((d) => d !== doc);
+      return id;
+    }
+
+    async addEvent(f) { this.ledger.push(cleanEvent(f)); await this.saveLedger(); }
+    async updateEvent(i, f) { this.ledger[i] = cleanEvent(f, this.ledger[i]); await this.saveLedger(); }
+    async deleteEvent(i) { this.ledger.splice(i, 1); await this.saveLedger(); }
+
+    async renameTheme(themeId, newName) {
+      newName = String(newName || "").trim();
+      if (!newName) throw new Error("the new theme name is empty");
+      const nid = slugify(newName);
+      let n = 0;
+      for (const rows of [this.ledger, this.evidence]) for (const e of rows) if (e.theme_id === themeId) { e.theme = newName; e.theme_id = nid; n++; }
+      await this.saveLedger(); await this.saveEvidence();
+      return { id: nid, changed: n };
+    }
+
+    async forgetTheme(themeId) {
+      this.ledger = this.ledger.filter((e) => e.theme_id !== themeId);
+      this.evidence = this.evidence.filter((e) => e.theme_id !== themeId);
+      await this.saveLedger(); await this.saveEvidence();
+    }
+
+    async addEvidence(f) { this.evidence.push(cleanEvidence(f)); await this.saveEvidence(); }
+    async updateEvidence(i, f) { this.evidence[i] = cleanEvidence(f, this.evidence[i]); await this.saveEvidence(); }
+    async deleteEvidence(i) { this.evidence.splice(i, 1); await this.saveEvidence(); }
+
+    async createExperiment(f) {
+      const title = String(f.title || "").trim();
+      if (!title) throw new Error("an experiment needs a title");
+      const id = `${today()}_${slugify(title, 40)}`, path = `experiments/${id}.md`;
+      if (this.experiments.some((d) => d.path === path)) throw new Error(`experiment ${id} already exists`);
+      const meta = { id, title, status: "planned", created: isoNow(), due: f.due || "", theme: f.theme || "",
+                     dimension: f.dimension || "", peers: f.peers || "" };
+      const body = `# ${title}\n\n## Question\n\n${f.question || ""}\n\n## The smallest action\n\n${f.action || ""}\n\n` +
+                   `## How I'll know\n\n${f.signal || ""}\n\n## Why failing is safe\n\n${f.safe || ""}\n\n## Result\n\n## Reflection\n`;
+      const text = dumpFrontMatter(meta, body);
+      await this.write(path, text);
+      this.experiments.unshift({ path, name: id, ...parseFrontMatter(text) });
+      return id;
+    }
+    async updateExperiment(path, f, body) {
+      const meta = {};
+      for (const k of ["title", "status", "due", "theme", "dimension", "peers"]) if (f[k] !== undefined) meta[k] = f[k];
+      if (meta.status) choice("status", meta.status, STATUSES);
+      await this.updateDoc("experiments", path, meta, body);
+    }
+
+    async updateOutbox(path, f, body) {
+      const meta = {};
+      if (f.consent !== undefined) meta.consent = choice("consent", f.consent, CONSENT);
+      await this.updateDoc("outbox", path, meta, body);
+    }
+
+    async skipRelease(tag) { this.channelState.skipped = [...new Set([...this.channelState.skipped, tag])].sort(); await this.saveChannelState(); }
+    async remindLater(tag, days = 7) {
+      const d = new Date(Date.now() + days * 86400000);
+      this.channelState.remind_after[tag] = today(d); await this.saveChannelState();
+    }
+    async markSeen(ids) { this.channelState.seen_messages = [...new Set([...this.channelState.seen_messages, ...ids])].sort(); await this.saveChannelState(); }
+  }
+
+  class MemoryAdapter {
+    constructor(files = {}, writable = true) {
+      this.files = new Map(Object.entries(files).map(([k, v]) => [k, { text: v, mtime: 1 }]));
+      this.writable = writable; this.clock = 1;
+    }
+    async read(p) { return this.files.has(p) ? this.files.get(p).text : null; }
+    async write(p, t) { this.files.set(p, { text: t, mtime: ++this.clock }); }
+    async remove(p) { this.files.delete(p); }
+    async mtime(p) { return this.files.has(p) ? this.files.get(p).mtime : null; }
+    async list(dir) {
+      const pre = dir.replace(/\/$/, "") + "/", seen = new Map();
+      for (const k of this.files.keys()) if (k.startsWith(pre)) {
+        const rest = k.slice(pre.length), name = rest.split("/")[0];
+        seen.set(name, rest.includes("/") ? "directory" : "file");
+      }
+      return [...seen].map(([name, kind]) => ({ name, kind }));
+    }
+  }
+
+  return { DIMENSIONS, DEPTH, DIM_LABEL, MODES, SOURCES, ATTRIBUTIONS, STATUSES, CONSENT, SETTINGS, TEXT_FILES,
+           ConflictError, Store, MemoryAdapter, slugify, parseFrontMatter, dumpFrontMatter, fmValue, parseJSONL,
+           dumpJSONL, themeStats, balance, agencyDelta, availableUpdates, messages, safeLink, isoNow, vcmp };
+})();
+if (typeof module !== "undefined") module.exports = MM;
+// ==CORE END==
+
+// ---------------------------------------------------------------- browser adapters
+class FSAccessAdapter {
+  constructor(root) { this.root = root; this.writable = true; }
+  async _dir(parts, create = false) {
+    let d = this.root;
+    for (const p of parts) d = await d.getDirectoryHandle(p, { create });
+    return d;
+  }
+  async _file(path, create = false) {
+    const parts = path.split("/"), name = parts.pop();
+    return (await this._dir(parts, create)).getFileHandle(name, { create });
+  }
+  async read(path) { try { return await (await (await this._file(path)).getFile()).text(); } catch { return null; } }
+  async mtime(path) { try { return (await (await this._file(path)).getFile()).lastModified; } catch { return null; } }
+  async write(path, text) {
+    const w = await (await this._file(path, true)).createWritable();
+    await w.write(text); await w.close();
+  }
+  async remove(path) { const parts = path.split("/"), name = parts.pop(); await (await this._dir(parts)).removeEntry(name); }
+  async list(dir) {
+    try {
+      const d = await this._dir(dir.split("/").filter(Boolean)), out = [];
+      for await (const [name, h] of d.entries()) out.push({ name, kind: h.kind });
+      return out;
+    } catch { return []; }
+  }
+}
+
+class FileListAdapter {
+  constructor(files) {
+    this.writable = false; this.files = new Map();
+    for (const f of files) this.files.set(f.webkitRelativePath.split("/").slice(1).join("/"), f);
+    if (!this.files.has(".mindmate/config.json")) {
+      const sub = new Map();
+      for (const [k, f] of this.files) if (k.startsWith("MindMate/")) sub.set(k.slice(9), f);
+      if (sub.has(".mindmate/config.json")) this.files = sub;
+    }
+  }
+  async read(p) { const f = this.files.get(p); return f ? f.text() : null; }
+  async mtime(p) { const f = this.files.get(p); return f ? f.lastModified : null; }
+  async write() { throw new Error("read-only"); }
+  async remove() { throw new Error("read-only"); }
+  async list(dir) { return new MM.MemoryAdapter(Object.fromEntries([...this.files.keys()].map((k) => [k, ""]))).list(dir); }
+}
+
+// ---------------------------------------------------------------- texts (English, German)
+const I18N = {
+  en: {
+    title: "Control Dashboard", open: "Open my Mind-Mate folder", demo: "Explore with sample data",
+    intro: "Browse and amend everything your Mind-Mate remembers. This page runs only on your computer: its security policy forbids any connection to the internet, so nothing you see or change here can leave your device.",
+    browsers: "Chrome, Edge and Brave can read and edit your folder. Firefox and Safari can browse it (read-only).",
+    pick: "Choose your MindMate folder (the one containing dashboard.html).",
+    editable: "editable", readonly: "read-only", demomode: "demo: changes stay in this tab",
+    reload: "Reload", close: "Close folder",
+    tabs: { overview: "Overview", settings: "Settings", profile: "Profile & compass", sessions: "Conversations", learning: "Learning",
+            experiments: "Experiments", evidence: "Evidence", commons: "Commons", updates: "Updates" },
+    sessions: "Sessions", themes: "Themes", evidenceN: "Evidence", lastSession: "Last session", nextStep: "Next step",
+    hotThemes: "What is alive now", balance: "Bildung balance (90 days)", agency: "Agency (30 days vs. before)",
+    openExperiments: "Open experiments", outboxPending: "Drafts waiting for your decision", none: "Nothing yet.",
+    save: "Save", saved: "Saved.", cancel: "Cancel", del: "Delete", edit: "Edit", add: "Add", back: "Back",
+    confirmDelete: "Delete this for good? This cannot be undone.", conflict: "This file changed on disk since you opened it (your Mind-Mate may have written to it). Reload and try again.",
+    settingsIntro: "These are your settings in .mindmate/config.json. Your Mind-Mate follows them in every session.",
+    set: { host_name: "Your name", language: "Language", next_invitations: "Invitations to the NEXT community", transcripts: "Transcripts",
+           heat_half_life_days: "How fast 'heat' fades (days)", updates_channel: "Update channel", update_track: "Which releases to hear about",
+           update_check_days: "Check for news every … days", channel_messages: "Messages from the project" },
+    help: { next_invitations: "off: only when you ask · gentle: rarely, when it clearly fits · active: actively suggests missions and tasks",
+            transcripts: "full: every conversation as text · summary: only summaries · off: ask before writing anything",
+            updates_channel: "on: your Mind-Mate downloads the public news feed of the project (it sends nothing about you) · off · ask",
+            update_track: "seed: early test versions too · park: stable releases only" },
+    title_: "Title", summary: "Summary", themesF: "Themes (comma-separated)", transcript: "Transcript", date: "Date",
+    deleteSession: "Delete conversation", deleteSessionNote: "Also removes the learning events and evidence recorded in this session.",
+    theme: "Theme", dimension: "Dimension", depth: "Depth", heat: "Heat", minutes: "Minutes", mode: "Mode", intensity: "Intensity",
+    evidence: "What you did (evidence)", events: "Learning events", confirmed: "confirmed", addEvent: "Log a learning event",
+    rename: "Rename theme", forget: "Forget this theme", forgetNote: "Removes all its learning events and evidence. Transcripts that mention it are kept.",
+    status: "Status", due: "Due", peers: "Peers", newExperiment: "New experiment", question: "Question", action: "The smallest action",
+    signal: "How I'll know", safe: "Why failing is safe", source: "Source", attribution: "You explained it with", addEvidence: "Add evidence",
+    consent: "Consent", destination: "Destination", outbox: "Outbox", consentNote: "Your Mind-Mate never posts. You decide, and you post yourself.",
+    installed: "Installed", lastCheck: "Last check", channelOff: "The update channel is off.", channelAsk: "You haven't decided about the update channel yet.",
+    noFeed: "No news downloaded yet. Your Mind-Mate checks at the start of a session.", upToDate: "You are up to date.",
+    install: "How to install", skip: "Skip this version", later: "Remind me in a week", markRead: "Mark as read", allRead: "Mark all as read",
+    howInstall: "Ask your Mind-Mate: \"Please install the update.\" In Claude Code it installs it after your yes (with a backup). In Cowork or chat it downloads the verified file into your folder's updates/ and you upload it under Plugins > Add > Upload plugin.",
+    offlineNote: "This page never connects to the internet. The news shown here was downloaded by your Mind-Mate.",
+    viewsNote: "Summary files (themes.md, depth.md …) refresh automatically the next time your Mind-Mate starts a session.",
+    messagesH: "Messages from the project", releasesH: "Available updates",
+  },
+  de: {
+    title: "Kontroll-Dashboard", open: "Meinen Mind-Mate-Ordner öffnen", demo: "Mit Beispieldaten erkunden",
+    intro: "Durchsuche und bearbeite alles, was dein Mind-Mate sich merkt. Diese Seite läuft nur auf deinem Computer: Ihre Sicherheitsregel verbietet jede Verbindung ins Internet, nichts von hier kann dein Gerät verlassen.",
+    browsers: "Chrome, Edge und Brave können deinen Ordner lesen und bearbeiten. Firefox und Safari können ihn ansehen (nur lesen).",
+    pick: "Wähle deinen MindMate-Ordner (den mit der dashboard.html).",
+    editable: "bearbeitbar", readonly: "nur lesen", demomode: "Demo: Änderungen bleiben in diesem Tab",
+    reload: "Neu laden", close: "Ordner schließen",
+    tabs: { overview: "Überblick", settings: "Einstellungen", profile: "Profil & Kompass", sessions: "Gespräche", learning: "Lernen",
+            experiments: "Experimente", evidence: "Belege", commons: "Gemeingut", updates: "Updates" },
+    sessions: "Sitzungen", themes: "Themen", evidenceN: "Belege", lastSession: "Letzte Sitzung", nextStep: "Nächster Schritt",
+    hotThemes: "Was gerade lebendig ist", balance: "Bildungs-Balance (90 Tage)", agency: "Agency (30 Tage vs. davor)",
+    openExperiments: "Offene Experimente", outboxPending: "Entwürfe, die auf deine Entscheidung warten", none: "Noch nichts.",
+    save: "Speichern", saved: "Gespeichert.", cancel: "Abbrechen", del: "Löschen", edit: "Bearbeiten", add: "Hinzufügen", back: "Zurück",
+    confirmDelete: "Endgültig löschen? Das lässt sich nicht rückgängig machen.", conflict: "Die Datei wurde seit dem Öffnen geändert (vielleicht von deinem Mind-Mate). Bitte neu laden und noch einmal versuchen.",
+    settingsIntro: "Deine Einstellungen in .mindmate/config.json. Dein Mind-Mate hält sich in jeder Sitzung daran.",
+    set: { host_name: "Dein Name", language: "Sprache", next_invitations: "Einladungen in die NEXT-Community", transcripts: "Mitschriften",
+           heat_half_life_days: "Wie schnell 'Wärme' abklingt (Tage)", updates_channel: "Update-Kanal", update_track: "Über welche Versionen informieren",
+           update_check_days: "Alle … Tage nach Neuigkeiten sehen", channel_messages: "Nachrichten aus dem Projekt" },
+    help: { next_invitations: "off: nur auf Nachfrage · gentle: selten, wenn es klar passt · active: schlägt aktiv Missionen und Aufgaben vor",
+            transcripts: "full: jedes Gespräch als Text · summary: nur Zusammenfassungen · off: vor jedem Schreiben fragen",
+            updates_channel: "on: dein Mind-Mate lädt den öffentlichen Nachrichten-Feed des Projekts (er sendet nichts über dich) · off · ask",
+            update_track: "seed: auch frühe Testversionen · park: nur stabile Versionen" },
+    title_: "Titel", summary: "Zusammenfassung", themesF: "Themen (mit Komma getrennt)", transcript: "Mitschrift", date: "Datum",
+    deleteSession: "Gespräch löschen", deleteSessionNote: "Entfernt auch die Lern-Einträge und Belege aus dieser Sitzung.",
+    theme: "Thema", dimension: "Dimension", depth: "Tiefe", heat: "Wärme", minutes: "Minuten", mode: "Modus", intensity: "Intensität",
+    evidence: "Was du getan hast (Beleg)", events: "Lern-Einträge", confirmed: "bestätigt", addEvent: "Lern-Eintrag hinzufügen",
+    rename: "Thema umbenennen", forget: "Dieses Thema vergessen", forgetNote: "Entfernt alle Lern-Einträge und Belege dazu. Mitschriften bleiben erhalten.",
+    status: "Status", due: "Fällig", peers: "Mitstreiter", newExperiment: "Neues Experiment", question: "Frage", action: "Die kleinste Handlung",
+    signal: "Woran ich es merke", safe: "Warum Scheitern sicher ist", source: "Quelle", attribution: "Deine Erklärung", addEvidence: "Beleg hinzufügen",
+    consent: "Zustimmung", destination: "Ziel", outbox: "Ausgang", consentNote: "Dein Mind-Mate postet nie. Du entscheidest und postest selbst.",
+    installed: "Installiert", lastCheck: "Zuletzt geprüft", channelOff: "Der Update-Kanal ist aus.", channelAsk: "Du hast über den Update-Kanal noch nicht entschieden.",
+    noFeed: "Noch keine Neuigkeiten geladen. Dein Mind-Mate prüft zu Beginn einer Sitzung.", upToDate: "Du bist auf dem neuesten Stand.",
+    install: "So installierst du", skip: "Diese Version überspringen", later: "In einer Woche erinnern", markRead: "Gelesen", allRead: "Alle gelesen",
+    howInstall: "Sag deinem Mind-Mate: \"Bitte installiere das Update.\" In Claude Code installiert er es nach deinem Ja (mit Sicherung). In Cowork oder im Chat lädt er die geprüfte Datei in den Ordner updates/, und du lädst sie unter Plugins > Hinzufügen > Plugin hochladen hoch.",
+    offlineNote: "Diese Seite verbindet sich nie mit dem Internet. Die Neuigkeiten hier hat dein Mind-Mate geladen.",
+    viewsNote: "Die Übersichtsdateien (themes.md, depth.md …) aktualisiert dein Mind-Mate automatisch zu Beginn der nächsten Sitzung.",
+    messagesH: "Nachrichten aus dem Projekt", releasesH: "Verfügbare Updates",
+  },
+};
+
+// ---------------------------------------------------------------- UI state and helpers
+const ui = { store: null, mode: null, tab: "overview", lang: "en", sel: {}, folder: "" };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const T = (k) => k.split(".").reduce((o, p) => (o || {})[p], I18N[ui.lang]) ?? k.split(".").reduce((o, p) => (o || {})[p], I18N.en) ?? k;
+const dimL = (d) => MM.DIM_LABEL[ui.lang]?.[d] || d;
+const depthL = (n) => `${n} ${MM.DEPTH[ui.lang]?.[n] || MM.DEPTH.en[n] || ""}`;
+const val = (id) => { const el = $(id); return el ? (el.type === "checkbox" ? el.checked : el.value) : undefined; };
+const opts = (list, cur, label = (x) => x) => list.map((o) => `<option value="${esc(o)}"${String(o) === String(cur) ? " selected" : ""}>${esc(label(o))}</option>`).join("");
+const dis = () => (ui.store?.writable ? "" : " disabled");
+
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = "none"), 3200); }
+
+function md(text) {
+  const lines = String(text || "").replace(/<!--[\s\S]*?-->/g, "").split("\n");
+  let out = "", inList = false;
+  const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|\W)\*(.+?)\*(?=\W|$)/g, "$1<i>$2</i>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  for (const l of lines) {
+    const h = l.match(/^(#{1,6})\s+(.*)$/), li = l.match(/^\s*[-*]\s+(.*)$/);
+    if (inList && !li) { out += "</ul>"; inList = false; }
+    if (h) out += `<h3>${inline(h[2])}</h3>`;
+    else if (li) { if (!inList) { out += "<ul>"; inList = true; } out += `<li>${inline(li[1])}</li>`; }
+    else if (l.trim()) out += `<p>${inline(l)}</p>`;
+  }
+  return `<div class="md">${out}${inList ? "</ul>" : ""}</div>`;
+}
+
+async function act(fn, okMsg = T("saved")) {
+  try { await fn(); toast(okMsg); render(); }
+  catch (e) { toast(e instanceof MM.ConflictError ? T("conflict") : e.message); }
+}
+
+// ---------------------------------------------------------------- views
+const VIEWS = {
+  overview() {
+    const s = ui.store, stats = MM.themeStats(s.ledger, s.config.heat_half_life_days || 30), last = s.sessions[0];
+    const bal = MM.balance(s.ledger), ag = MM.agencyDelta(s.ledger);
+    const openEx = s.experiments.filter((e) => ["planned", "running"].includes(e.meta.status));
+    const pending = s.outbox.filter((d) => (d.meta.consent || "pending") === "pending");
+    const ups = MM.availableUpdates(s.feed, s.channelState, s.config, s.channelState.installed).filter((r) => !r.postponed);
+    const msgs = MM.messages(s.feed, s.channelState, s.config).filter((m) => !m.seen);
+    return `
+      ${ups.length || msgs.length ? `<div class="notice">${ups.length ? `${esc(T("releasesH"))}: <b>${esc(ups[0].tag)}</b>. ` : ""}${msgs.length ? `${msgs.length} × ${esc(T("messagesH"))}.` : ""} <a href="#" data-action="tab" data-tab="updates">${esc(T("tabs.updates"))} →</a></div>` : ""}
+      <div class="grid">
+        <div class="card"><h2>${esc(T("sessions"))}</h2><div class="big">${s.sessions.length}</div></div>
+        <div class="card"><h2>${esc(T("themes"))}</h2><div class="big">${stats.length}</div></div>
+        <div class="card"><h2>${esc(T("evidenceN"))}</h2><div class="big">${s.evidence.length}</div></div>
+      </div>
+      <div class="grid">
+        <div class="card"><h2>${esc(T("lastSession"))}</h2>${last ? `<b>${esc(last.meta.title || last.name)}</b> <span class="muted small">${esc(String(last.meta.date || "").slice(0, 10))}</span><p>${esc(last.meta.summary || "")}</p>${last.meta.next_step ? `<p><b>${esc(T("nextStep"))}:</b> ${esc(last.meta.next_step)}</p>` : ""}` : `<p class="muted">${esc(T("none"))}</p>`}</div>
+        <div class="card"><h2>${esc(T("balance"))}</h2>${MM.DIMENSIONS.map((d) => `<div class="row small"><span style="width:4rem">${esc(dimL(d))}</span><div class="bar" style="flex:1"><span style="width:${Math.round(bal[d] * 100)}%"></span></div><span style="width:2.5rem;text-align:right">${Math.round(bal[d] * 100)}%</span></div>`).join("")}
+          <h3>${esc(T("agency"))}</h3><p>${ag.recent === null ? esc(T("none")) : `<b>${ag.recent.toFixed(1)}</b>${ag.before !== null ? ` vs. ${ag.before.toFixed(1)} (${(ag.recent - ag.before >= 0 ? "+" : "") + (ag.recent - ag.before).toFixed(1)})` : ""}`}</p></div>
+      </div>
+      <div class="card"><h2>${esc(T("hotThemes"))}</h2>${stats.length ? `<div class="scroll"><table><tr><th>${esc(T("theme"))}</th><th>${esc(T("dimension"))}</th><th>${esc(T("depth"))}</th><th>${esc(T("heat"))}</th><th>Agency</th></tr>${stats.slice(0, 8).map((t) => `<tr class="click" data-action="theme" data-id="${esc(t.id)}"><td>${esc(t.theme)}</td><td>${esc(dimL(t.dim))}</td><td>${esc(depthL(t.depth))}</td><td>${t.heat.toFixed(1)}</td><td>${t.agencyAvg.toFixed(1)}</td></tr>`).join("")}</table></div>` : `<p class="muted">${esc(T("none"))}</p>`}</div>
+      <div class="grid">
+        <div class="card"><h2>${esc(T("openExperiments"))}</h2>${openEx.length ? openEx.map((e) => `<p><a href="#" data-action="experiment" data-path="${esc(e.path)}">${esc(e.meta.title)}</a> <span class="muted small">${esc(e.meta.status)}${e.meta.due ? " · " + esc(e.meta.due) : ""}</span></p>`).join("") : `<p class="muted">${esc(T("none"))}</p>`}</div>
+        <div class="card"><h2>${esc(T("outboxPending"))}</h2>${pending.length ? pending.map((d) => `<p><a href="#" data-action="tab" data-tab="commons">${esc(d.meta.title || d.name)}</a> <span class="muted small">→ ${esc(d.meta.destination || "?")}</span></p>`).join("") : `<p class="muted">${esc(T("none"))}</p>`}</div>
+      </div>`;
+  },
+
+  settings() {
+    const c = ui.store.config;
+    return `<div class="card"><h2>${esc(T("tabs.settings"))}</h2><p class="muted small">${esc(T("settingsIntro"))}</p>
+      ${Object.entries(MM.SETTINGS).map(([k, spec]) => `<label for="set-${k}">${esc(T("set." + k))}</label>
+        ${spec.type === "choice" ? `<select id="set-${k}"${dis()}>${opts(spec.options, c[k])}</select>` :
+          `<input id="set-${k}" ${spec.type === "int" ? `type="number" min="${spec.min}" max="${spec.max}"` : "type=\"text\""} value="${esc(c[k] ?? "")}"${dis()}>`}
+        ${I18N.en.help[k] ? `<div class="muted small">${esc(T("help." + k))}</div>` : ""}`).join("")}
+      <p><button class="btn" data-action="save-settings"${dis()}>${esc(T("save"))}</button></p></div>`;
+  },
+
+  profile() {
+    return MM.TEXT_FILES.slice(0, 2).map((p) => `<div class="card"><h2>${esc(p)}</h2>
+      ${ui.sel.editText === p ? `<textarea id="text-edit">${esc(ui.store.texts[p])}</textarea>
+        <p class="row"><button class="btn" data-action="save-text" data-path="${esc(p)}">${esc(T("save"))}</button><button class="btn ghost" data-action="edit-text" data-path="">${esc(T("cancel"))}</button></p>`
+      : `${md(ui.store.texts[p])}<p><button class="btn ghost" data-action="edit-text" data-path="${esc(p)}"${dis()}>${esc(T("edit"))}</button></p>`}</div>`).join("");
+  },
+
+  sessions() {
+    const s = ui.store, doc = s.sessions.find((d) => d.path === ui.sel.session);
+    if (doc) {
+      const m = doc.meta;
+      return `<p><button class="btn ghost" data-action="session" data-path="">← ${esc(T("back"))}</button></p><div class="card">
+        <div class="fields"><div><label>${esc(T("title_"))}</label><input id="s-title" value="${esc(m.title || "")}"${dis()}></div>
+        <div><label>${esc(T("date"))}</label><input value="${esc(m.date || "")}" disabled></div></div>
+        <label>${esc(T("summary"))}</label><input id="s-summary" value="${esc(m.summary || "")}"${dis()}>
+        <label>${esc(T("nextStep"))}</label><input id="s-next" value="${esc(m.next_step || "")}"${dis()}>
+        <label>${esc(T("themesF"))}</label><input id="s-themes" value="${esc((m.themes || []).join(", "))}"${dis()}>
+        <label>${esc(T("transcript"))}</label><textarea id="s-body"${dis()}>${esc(doc.body)}</textarea>
+        <p class="row"><button class="btn" data-action="save-session" data-path="${esc(doc.path)}"${dis()}>${esc(T("save"))}</button>
+        <button class="btn danger" data-action="delete-session" data-path="${esc(doc.path)}"${dis()}>${esc(T("deleteSession"))}</button></p>
+        <p class="muted small">${esc(T("deleteSessionNote"))}</p></div>`;
+    }
+    return `<div class="card"><h2>${esc(T("tabs.sessions"))} (${s.sessions.length})</h2><input id="filter" placeholder="🔎" value="${esc(ui.sel.filter || "")}">
+      <div class="scroll"><table><tr><th>${esc(T("date"))}</th><th>${esc(T("title_"))}</th><th>${esc(T("summary"))}</th></tr>
+      ${s.sessions.filter((d) => !ui.sel.filter || (d.meta.title + " " + d.meta.summary + " " + d.body).toLowerCase().includes(ui.sel.filter.toLowerCase()))
+        .map((d) => `<tr class="click" data-action="session" data-path="${esc(d.path)}"><td class="small">${esc(String(d.meta.date || d.name).slice(0, 10))}</td><td>${esc(d.meta.title || d.name)}</td><td class="small">${esc(d.meta.summary || "")}</td></tr>`).join("")}
+      </table></div></div>`;
+  },
+
+  learning() {
+    const s = ui.store, stats = MM.themeStats(s.ledger, s.config.heat_half_life_days || 30), th = stats.find((t) => t.id === ui.sel.theme);
+    const eventForm = (e, i) => `<tr><td class="small">${esc(String(e.ts).slice(0, 10))}</td>
+      <td><select id="e-dim-${i}"${dis()}>${opts(MM.DIMENSIONS, e.dimension, dimL)}</select></td>
+      <td><select id="e-depth-${i}"${dis()}>${opts([0, 1, 2, 3, 4, 5], e.depth, depthL)}</select></td>
+      <td><select id="e-int-${i}"${dis()}>${opts([1, 2, 3, 4, 5], e.intensity)}</select></td>
+      <td><select id="e-ag-${i}"${dis()}>${opts([1, 2, 3, 4, 5], e.agency)}</select></td>
+      <td><input id="e-min-${i}" type="number" min="0" value="${esc(e.minutes || 0)}" style="width:5rem"${dis()}></td>
+      <td><input id="e-ev-${i}" value="${esc(e.evidence || "")}"${dis()}><span class="muted small">${e.confirmed_by_host ? "✓ " + esc(T("confirmed")) : ""}</span></td>
+      <td class="row"><button class="btn ghost" data-action="save-event" data-i="${i}"${dis()}>${esc(T("save"))}</button><button class="btn danger" data-action="delete-event" data-i="${i}"${dis()}>✕</button></td></tr>`;
+    const addForm = (theme = "") => `<div class="card"><h2>${esc(T("addEvent"))}</h2><div class="fields">
+      <div><label>${esc(T("theme"))}</label><input id="n-theme" value="${esc(theme)}" list="theme-list"${dis()}><datalist id="theme-list">${stats.map((t) => `<option value="${esc(t.theme)}">`).join("")}</datalist></div>
+      <div><label>${esc(T("dimension"))}</label><select id="n-dim"${dis()}>${opts(MM.DIMENSIONS, th?.dim || "head", dimL)}</select></div>
+      <div><label>${esc(T("depth"))}</label><select id="n-depth"${dis()}>${opts([0, 1, 2, 3, 4, 5], 1, depthL)}</select></div>
+      <div><label>${esc(T("intensity"))}</label><select id="n-int"${dis()}>${opts([1, 2, 3, 4, 5], 3)}</select></div>
+      <div><label>Agency</label><select id="n-ag"${dis()}>${opts([1, 2, 3, 4, 5], 5)}</select></div>
+      <div><label>${esc(T("minutes"))}</label><input id="n-min" type="number" min="0" value="30"${dis()}></div>
+      <div><label>${esc(T("mode"))}</label><select id="n-mode"${dis()}>${opts(MM.MODES, "practice")}</select></div></div>
+      <label>${esc(T("evidence"))}</label><input id="n-ev"${dis()}>
+      <p><button class="btn" data-action="add-event"${dis()}>${esc(T("add"))}</button></p><p class="muted small">${esc(T("viewsNote"))}</p></div>`;
+    if (th) {
+      const rows = s.ledger.map((e, i) => [e, i]).filter(([e]) => e.theme_id === th.id);
+      return `<p><button class="btn ghost" data-action="theme" data-id="">← ${esc(T("back"))}</button></p>
+        <div class="card"><h2>${esc(th.theme)} · ${esc(dimL(th.dim))} · ${esc(depthL(th.depth))}</h2>
+        <h3>${esc(T("events"))}</h3><div class="scroll"><table><tr><th>${esc(T("date"))}</th><th>${esc(T("dimension"))}</th><th>${esc(T("depth"))}</th><th>${esc(T("intensity"))}</th><th>Agency</th><th>${esc(T("minutes"))}</th><th>${esc(T("evidence"))}</th><th></th></tr>
+        ${rows.map(([e, i]) => eventForm(e, i)).join("")}</table></div>
+        <h3>${esc(T("rename"))}</h3><div class="row"><input id="rename" value="${esc(th.theme)}" style="max-width:24rem"${dis()}><button class="btn ghost" data-action="rename-theme" data-id="${esc(th.id)}"${dis()}>${esc(T("save"))}</button></div>
+        <h3>${esc(T("forget"))}</h3><p class="muted small">${esc(T("forgetNote"))}</p><button class="btn danger" data-action="forget-theme" data-id="${esc(th.id)}"${dis()}>${esc(T("forget"))}</button></div>${addForm(th.theme)}`;
+    }
+    return `<div class="card"><h2>${esc(T("themes"))} (${stats.length})</h2>${stats.length ? `<div class="scroll"><table><tr><th>${esc(T("theme"))}</th><th>${esc(T("dimension"))}</th><th>${esc(T("depth"))}</th><th>${esc(T("heat"))}</th><th>${esc(T("sessions"))}</th><th>${esc(T("minutes"))}</th><th>Agency</th></tr>
+      ${stats.map((t) => `<tr class="click" data-action="theme" data-id="${esc(t.id)}"><td>${esc(t.theme)}</td><td>${esc(dimL(t.dim))}</td><td>${esc(depthL(t.depth))}</td><td>${t.heat.toFixed(1)}</td><td>${t.sessionCount}</td><td>${t.minutes}</td><td>${t.agencyAvg.toFixed(1)}</td></tr>`).join("")}</table></div>` : `<p class="muted">${esc(T("none"))}</p>`}</div>${addForm()}`;
+  },
+
+  experiments() {
+    const s = ui.store, doc = s.experiments.find((d) => d.path === ui.sel.experiment);
+    if (doc) {
+      const m = doc.meta;
+      return `<p><button class="btn ghost" data-action="experiment" data-path="">← ${esc(T("back"))}</button></p><div class="card"><div class="fields">
+        <div><label>${esc(T("title_"))}</label><input id="x-title" value="${esc(m.title || "")}"${dis()}></div>
+        <div><label>${esc(T("status"))}</label><select id="x-status"${dis()}>${opts(MM.STATUSES, m.status)}</select></div>
+        <div><label>${esc(T("due"))}</label><input id="x-due" type="date" value="${esc(m.due || "")}"${dis()}></div>
+        <div><label>${esc(T("theme"))}</label><input id="x-theme" value="${esc(m.theme || "")}"${dis()}></div>
+        <div><label>${esc(T("peers"))}</label><input id="x-peers" value="${esc(m.peers || "")}"${dis()}></div></div>
+        <textarea id="x-body"${dis()}>${esc(doc.body)}</textarea>
+        <p><button class="btn" data-action="save-experiment" data-path="${esc(doc.path)}"${dis()}>${esc(T("save"))}</button></p></div>`;
+    }
+    return `<div class="card"><h2>${esc(T("tabs.experiments"))}</h2>${s.experiments.length ? `<div class="scroll"><table><tr><th>${esc(T("title_"))}</th><th>${esc(T("status"))}</th><th>${esc(T("due"))}</th><th>${esc(T("theme"))}</th></tr>
+      ${s.experiments.map((d) => `<tr class="click" data-action="experiment" data-path="${esc(d.path)}"><td>${esc(d.meta.title || d.name)}</td><td>${esc(d.meta.status)}</td><td>${esc(d.meta.due || "")}</td><td>${esc(d.meta.theme || "")}</td></tr>`).join("")}</table></div>` : `<p class="muted">${esc(T("none"))}</p>`}</div>
+      <div class="card"><h2>${esc(T("newExperiment"))}</h2><div class="fields">
+        <div><label>${esc(T("title_"))}</label><input id="nx-title"${dis()}></div><div><label>${esc(T("due"))}</label><input id="nx-due" type="date"${dis()}></div>
+        <div><label>${esc(T("theme"))}</label><input id="nx-theme"${dis()}></div><div><label>${esc(T("dimension"))}</label><select id="nx-dim"${dis()}>${opts(MM.DIMENSIONS, "head", dimL)}</select></div></div>
+        <label>${esc(T("question"))}</label><input id="nx-q"${dis()}><label>${esc(T("action"))}</label><input id="nx-a"${dis()}>
+        <label>${esc(T("signal"))}</label><input id="nx-s"${dis()}><label>${esc(T("safe"))}</label><input id="nx-safe"${dis()}>
+        <p><button class="btn" data-action="new-experiment"${dis()}>${esc(T("add"))}</button></p></div>`;
+  },
+
+  evidence() {
+    const s = ui.store;
+    const row = (e, i) => `<tr><td class="small">${esc(String(e.ts).slice(0, 10))}</td><td><select id="v-src-${i}"${dis()}>${opts(MM.SOURCES, e.source)}</select></td>
+      <td><input id="v-text-${i}" value="${esc(e.text)}"${dis()}></td><td><input id="v-theme-${i}" value="${esc(e.theme || "")}"${dis()}></td>
+      <td><select id="v-attr-${i}"${dis()}>${opts(MM.ATTRIBUTIONS, e.attribution)}</select></td>
+      <td class="row"><button class="btn ghost" data-action="save-evidence" data-i="${i}"${dis()}>${esc(T("save"))}</button><button class="btn danger" data-action="delete-evidence" data-i="${i}"${dis()}>✕</button></td></tr>`;
+    return `<div class="card"><h2>${esc(T("tabs.evidence"))}</h2>${s.evidence.length ? `<div class="scroll"><table><tr><th>${esc(T("date"))}</th><th>${esc(T("source"))}</th><th>${esc(T("evidence"))}</th><th>${esc(T("theme"))}</th><th>${esc(T("attribution"))}</th><th></th></tr>
+      ${s.evidence.map((e, i) => [e, i]).reverse().map(([e, i]) => row(e, i)).join("")}</table></div>` : `<p class="muted">${esc(T("none"))}</p>`}</div>
+      <div class="card"><h2>${esc(T("addEvidence"))}</h2><div class="fields"><div><label>${esc(T("source"))}</label><select id="nv-src"${dis()}>${opts(MM.SOURCES, "mastery")}</select></div>
+      <div><label>${esc(T("theme"))}</label><input id="nv-theme"${dis()}></div><div><label>${esc(T("attribution"))}</label><select id="nv-attr"${dis()}>${opts(MM.ATTRIBUTIONS, "effort")}</select></div></div>
+      <label>${esc(T("evidence"))}</label><input id="nv-text"${dis()}><p><button class="btn" data-action="add-evidence"${dis()}>${esc(T("add"))}</button></p></div>`;
+  },
+
+  commons() {
+    const s = ui.store;
+    const texts = MM.TEXT_FILES.slice(2).map((p) => `<div class="card"><h2>${esc(p)}</h2>${ui.sel.editText === p ?
+      `<textarea id="text-edit">${esc(s.texts[p])}</textarea><p class="row"><button class="btn" data-action="save-text" data-path="${esc(p)}">${esc(T("save"))}</button><button class="btn ghost" data-action="edit-text" data-path="">${esc(T("cancel"))}</button></p>` :
+      `${md(s.texts[p])}<p><button class="btn ghost" data-action="edit-text" data-path="${esc(p)}"${dis()}>${esc(T("edit"))}</button></p>`}</div>`).join("");
+    const out = s.outbox.map((d, n) => `<div class="card"><h3>${esc(d.meta.title || d.name)} <span class="muted small">→ ${esc(d.meta.destination || "?")}</span></h3>
+      <label>${esc(T("consent"))}</label><select id="o-consent-${n}"${dis()}>${opts(MM.CONSENT, d.meta.consent || "pending")}</select>
+      <textarea id="o-body-${n}"${dis()}>${esc(d.body)}</textarea><p><button class="btn" data-action="save-outbox" data-n="${n}"${dis()}>${esc(T("save"))}</button></p></div>`).join("");
+    return `${texts}<div class="card"><h2>${esc(T("outbox"))}</h2><p class="muted small">${esc(T("consentNote"))}</p>${s.outbox.length ? "" : `<p class="muted">${esc(T("none"))}</p>`}</div>${out}`;
+  },
+
+  updates() {
+    const s = ui.store, c = s.config, st = s.channelState, inst = st.installed;
+    const ups = MM.availableUpdates(s.feed, st, c, inst), msgs = MM.messages(s.feed, st, c);
+    const mode = c.updates_channel || "on";
+    return `<div class="card"><h2>${esc(T("tabs.updates"))}</h2>
+      <p>${esc(T("installed"))}: <b>${esc(inst ? `${inst.version} (${inst.tag})` : "?")}</b> · ${esc(T("lastCheck"))}: ${esc(st.last_check || "–")}</p>
+      ${mode === "off" ? `<p class="notice">${esc(T("channelOff"))}</p>` : mode === "ask" ? `<p class="notice">${esc(T("channelAsk"))}</p>` : ""}
+      <p class="muted small">${esc(T("offlineNote"))} <a href="#" data-action="tab" data-tab="settings">${esc(T("tabs.settings"))} →</a></p></div>
+      <div class="card"><h2>${esc(T("releasesH"))}</h2>${!s.feed ? `<p class="muted">${esc(T("noFeed"))}</p>` : ups.length ? ups.map((r) => `<div class="msg">
+        <b>${esc(r.tag)}</b> <span class="badge${r.track === "seed" ? " warn" : ""}">${esc(r.track)}</span> <span class="muted small">${esc(r.date)}${r.postponed ? " · ⏰ " + esc(st.remind_after[r.tag]) : ""}</span>
+        <div>${esc(r.title)}</div><ul>${(r.notes || []).map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
+        ${MM.safeLink(r.url) ? `<p class="small"><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.url)}</a></p>` : ""}
+        <p class="row"><button class="btn" data-action="how-install">${esc(T("install"))}</button><button class="btn ghost" data-action="later" data-tag="${esc(r.tag)}"${dis()}>${esc(T("later"))}</button><button class="btn ghost" data-action="skip" data-tag="${esc(r.tag)}"${dis()}>${esc(T("skip"))}</button></p></div>`).join("")
+        : `<p>${esc(T("upToDate"))}</p>`}${ui.sel.howInstall ? `<p class="notice">${esc(T("howInstall"))}</p>` : ""}</div>
+      <div class="card"><h2>${esc(T("messagesH"))}</h2>${msgs.length ? msgs.map((m) => `<div class="msg"${m.seen ? ' style="opacity:.6"' : ""}><b>${esc(m.title)}</b> <span class="muted small">${esc(m.date)}</span>
+        <p>${esc(m.body)}</p>${MM.safeLink(m.link) ? `<p class="small"><a href="${esc(m.link)}" target="_blank" rel="noopener noreferrer">${esc(m.link)}</a></p>` : ""}
+        ${m.seen ? "" : `<button class="btn ghost" data-action="seen" data-id="${esc(m.id)}"${dis()}>${esc(T("markRead"))}</button>`}</div>`).join("") +
+        (msgs.some((m) => !m.seen) ? `<p><button class="btn ghost" data-action="seen-all"${dis()}>${esc(T("allRead"))}</button></p>` : "") : `<p class="muted">${esc(T("none"))}</p>`}</div>`;
+  },
+};
+
+// ---------------------------------------------------------------- actions
+const ACTIONS = {
+  tab: (d) => { ui.tab = d.tab; ui.sel = {}; },
+  session: (d) => { ui.sel.session = d.path; },
+  theme: (d) => { ui.tab = "learning"; ui.sel.theme = d.id; },
+  experiment: (d) => { ui.tab = "experiments"; ui.sel.experiment = d.path; },
+  "edit-text": (d) => { ui.sel.editText = d.path; },
+  "how-install": () => { ui.sel.howInstall = !ui.sel.howInstall; },
+  "save-settings": () => act(async () => {
+    await ui.store.saveSettings(Object.fromEntries(Object.keys(MM.SETTINGS).map((k) => [k, val("set-" + k)])));
+    ui.lang = ui.store.config.language === "de" ? "de" : "en";
+  }),
+  "save-text": (d) => act(async () => { await ui.store.saveText(d.path, val("text-edit")); ui.sel.editText = ""; }),
+  "save-session": (d) => act(() => ui.store.updateSession(d.path, { title: val("s-title"), summary: val("s-summary"), next_step: val("s-next"), themes: val("s-themes"), body: val("s-body") })),
+  "delete-session": (d) => confirm(T("confirmDelete") + "\n\n" + T("deleteSessionNote")) && act(async () => { await ui.store.deleteSession(d.path); ui.sel.session = ""; }),
+  "save-event": (d) => { const i = +d.i; return act(() => ui.store.updateEvent(i, { dimension: val(`e-dim-${i}`), depth: val(`e-depth-${i}`), intensity: val(`e-int-${i}`), agency: val(`e-ag-${i}`), minutes: val(`e-min-${i}`), evidence: val(`e-ev-${i}`) })); },
+  "delete-event": (d) => confirm(T("confirmDelete")) && act(() => ui.store.deleteEvent(+d.i)),
+  "add-event": () => act(() => ui.store.addEvent({ theme: val("n-theme"), dimension: val("n-dim"), depth: val("n-depth"), intensity: val("n-int"), agency: val("n-ag"), minutes: val("n-min"), mode: val("n-mode"), evidence: val("n-ev") })),
+  "rename-theme": (d) => act(async () => { ui.sel.theme = (await ui.store.renameTheme(d.id, val("rename"))).id; }),
+  "forget-theme": (d) => confirm(T("confirmDelete") + "\n\n" + T("forgetNote")) && act(async () => { await ui.store.forgetTheme(d.id); ui.sel.theme = ""; }),
+  "save-experiment": (d) => act(() => ui.store.updateExperiment(d.path, { title: val("x-title"), status: val("x-status"), due: val("x-due"), theme: val("x-theme"), peers: val("x-peers") }, val("x-body"))),
+  "new-experiment": () => act(async () => { const id = await ui.store.createExperiment({ title: val("nx-title"), due: val("nx-due"), theme: val("nx-theme"), dimension: val("nx-dim"), question: val("nx-q"), action: val("nx-a"), signal: val("nx-s"), safe: val("nx-safe") }); ui.sel.experiment = `experiments/${id}.md`; }),
+  "save-evidence": (d) => { const i = +d.i; return act(() => ui.store.updateEvidence(i, { source: val(`v-src-${i}`), text: val(`v-text-${i}`), theme: val(`v-theme-${i}`), attribution: val(`v-attr-${i}`) })); },
+  "delete-evidence": (d) => confirm(T("confirmDelete")) && act(() => ui.store.deleteEvidence(+d.i)),
+  "add-evidence": () => act(() => ui.store.addEvidence({ source: val("nv-src"), text: val("nv-text"), theme: val("nv-theme"), attribution: val("nv-attr") })),
+  "save-outbox": (d) => { const n = +d.n, doc = ui.store.outbox[n]; return act(() => ui.store.updateOutbox(doc.path, { consent: val(`o-consent-${n}`) }, val(`o-body-${n}`))); },
+  skip: (d) => act(() => ui.store.skipRelease(d.tag)),
+  later: (d) => act(() => ui.store.remindLater(d.tag, 7)),
+  seen: (d) => act(() => ui.store.markSeen([d.id])),
+  "seen-all": () => act(() => ui.store.markSeen(MM.messages(ui.store.feed, ui.store.channelState, ui.store.config).map((m) => m.id))),
+  reload: () => act(() => ui.store.load(), "✓"),
+  close: () => { ui.store = null; ui.mode = null; ui.sel = {}; ui.tab = "overview"; },
+  open: () => openFolder(),
+  demo: () => openDemo(),
+};
+
+function render() {
+  const top = $("top"), tabs = $("tabs"), view = $("view");
+  if (!ui.store) {
+    top.innerHTML = `<h1>Mind-Mate · ${esc(T("title"))}</h1>`;
+    tabs.innerHTML = "";
+    view.innerHTML = `<div class="hero"><h2>${esc(T("title"))}</h2><p>${esc(T("intro"))}</p>
+      <p class="row" style="justify-content:center"><button class="btn" data-action="open">${esc(T("open"))}</button><button class="btn ghost" data-action="demo">${esc(T("demo"))}</button></p>
+      <p class="small muted">${esc(T("browsers"))}</p><p class="small muted">${esc(T("pick"))}</p>
+      <p class="small"><a href="#" data-action="lang">${ui.lang === "en" ? "Deutsch" : "English"}</a></p></div>`;
+    return;
+  }
+  const badge = ui.mode === "demo" ? `<span class="badge warn">${esc(T("demomode"))}</span>` : `<span class="badge${ui.store.writable ? "" : " warn"}">${esc(ui.store.writable ? T("editable") : T("readonly"))}</span>`;
+  top.innerHTML = `<h1>Mind-Mate · ${esc(ui.store.config.host_name || "")}</h1><span class="folder">${esc(ui.folder)}</span>${badge}
+    <span style="flex:1"></span><button class="btn ghost" data-action="reload">${esc(T("reload"))}</button><button class="btn ghost" data-action="close">${esc(T("close"))}</button>`;
+  tabs.innerHTML = Object.keys(VIEWS).map((k) => `<button data-action="tab" data-tab="${k}" class="${ui.tab === k ? "active" : ""}">${esc(T("tabs." + k))}</button>`).join("");
+  view.innerHTML = VIEWS[ui.tab]();
+}
+
+async function useAdapter(adapter, mode, folder) {
+  const store = new MM.Store(adapter);
+  try { await store.load(); }
+  catch (e) { toast(e.message); return; }
+  Object.assign(ui, { store, mode, folder, tab: "overview", sel: {}, lang: store.config.language === "de" ? "de" : "en" });
+  render();
+}
+
+async function openFolder() {
+  if (window.showDirectoryPicker) {
+    try {
+      let dir = await window.showDirectoryPicker({ id: "mindmate", mode: "readwrite" });
+      try { await dir.getDirectoryHandle(".mindmate"); } catch { try { dir = await dir.getDirectoryHandle("MindMate"); } catch { /* not found: load() explains */ } }
+      await useAdapter(new FSAccessAdapter(dir), "edit", dir.name);
+    } catch (e) { if (e.name !== "AbortError") toast(e.message); }
+  } else {
+    $("dirinput").click();
+  }
+}
+
+function openDemo() { useAdapter(new MM.MemoryAdapter(DEMO_FILES), "demo", "demo"); }
+
+document.addEventListener("click", (ev) => {
+  const el = ev.target.closest("[data-action]");
+  if (!el) return;
+  if (el.tagName === "A") ev.preventDefault();
+  const name = el.dataset.action;
+  if (name === "lang") { ui.lang = ui.lang === "en" ? "de" : "en"; render(); return; }
+  const fn = ACTIONS[name];
+  if (!fn) return;
+  const r = fn(el.dataset);
+  if (!(r instanceof Promise)) render();
+});
+document.addEventListener("input", (ev) => { if (ev.target.id === "filter") { ui.sel.filter = ev.target.value; const pos = ev.target.selectionStart; render(); const f = $("filter"); f.focus(); f.setSelectionRange(pos, pos); } });
+$("dirinput").addEventListener("change", (ev) => {
+  const files = [...ev.target.files];
+  if (files.length) useAdapter(new FileListAdapter(files), "read", files[0].webkitRelativePath.split("/")[0]);
+});
+
+// ---------------------------------------------------------------- sample data for exploring safely
+const DEMO_FILES = (() => {
+  const d = (n) => { const x = new Date(Date.now() - n * 86400000); return MM.isoNow(x); };
+  const ev = (days, o) => JSON.stringify({ ts: d(days), type: "learning", theme_id: MM.slugify(o.theme), minutes: 30, mode: "talk", session: "", confirmed_by_host: true, ...o });
+  const s1 = d(9).slice(0, 10) + "_1900_arendt-first-try", s2 = d(2).slice(0, 10) + "_1830_dichotomy-of-control";
+  return {
+    ".mindmate/config.json": JSON.stringify({ schema_version: "0.2", engine_version: "0.2.0", host_name: "Jonas (sample)", language: "en", next_invitations: "gentle",
+      transcripts: "full", heat_half_life_days: 30, cloud_sync: "none", updates_channel: "on", update_track: "seed", update_check_days: 1, channel_messages: "on",
+      feed_url: "https://raw.githubusercontent.com/maxsenges/mind-mate/main/channel/feed.json" }, null, 2),
+    "host.md": "# Host · Jonas (sample)\n\n## In my own words\n\"A project manager who reads philosophy at night and wants to finally *do* something with it.\"\n\n## What I want to learn and become\nUnderstand Hannah Arendt properly. Run meetings people actually want to attend.\n",
+    "compass.md": "# Learning compass\n\n## Why I learn (my north star)\nTo turn what I read into things I start with others.\n\n## Current quests\n- Hannah Arendt: natality (head)\n- Facilitating meetings (polis)\n- Stoic dichotomy of control (heart)\n",
+    "commons/next.md": "# NEXT and me\n\n## Missions I follow\nNext.Democracy\n\n## What I doubt or would change\nIs 'self-efficacy for everyone' fair to people with little time?\n",
+    "commons/contributions.md": "# Contributions\n\n- " + d(4).slice(0, 10) + " · NEXT wiki · commented on the Mission 3 page · learned to argue briefly\n",
+    [`conversations/${s1.slice(0, 4)}/${s1}.md`]: MM.dumpFrontMatter({ id: s1, date: d(9), title: "Arendt first try", summary: "First own-words explanation of natality", next_step: "Draft the courtyard agenda myself", themes: ["Hannah Arendt: natality"], stances: ["midwife"], runtime: "cowork", transcript: "full" },
+      "# Arendt first try\n\n**Host:** I keep reading Arendt but I couldn't explain natality to anyone.\n\n**Mind-Mate (Midwife):** Try it now, in two sentences, rough is fine.\n"),
+    [`conversations/${s2.slice(0, 4)}/${s2}.md`]: MM.dumpFrontMatter({ id: s2, date: d(2), title: "Dichotomy of control in practice", summary: "Explained it to my sister without notes", next_step: "Before Monday's meeting, write down what is and isn't up to me", themes: ["Stoic dichotomy of control"], stances: ["mirror"], runtime: "cowork", transcript: "full" },
+      "# Dichotomy of control in practice\n\n**Host:** Yesterday I explained it to my sister without any notes.\n\n**Mind-Mate (Mirror):** That's evidence, not luck. What made the difference?\n"),
+    "learning/ledger.jsonl": [
+      ev(40, { theme: "Hannah Arendt: natality", dimension: "head", depth: 1, intensity: 2, agency: 3, evidence: "Read the chapter, summarized roughly" }),
+      ev(9, { theme: "Hannah Arendt: natality", dimension: "head", depth: 2, intensity: 3, agency: 4, evidence: "Explained natality in two own sentences", session: s1 }),
+      ev(20, { theme: "Facilitating meetings", dimension: "polis", depth: 1, intensity: 3, agency: 5, mode: "practice", evidence: "Drafted an agenda on paper first" }),
+      ev(5, { theme: "Facilitating meetings", dimension: "polis", depth: 3, intensity: 4, agency: 5, mode: "practice", minutes: 90, evidence: "Ran the courtyard meeting; nine neighbours came" }),
+      ev(2, { theme: "Stoic dichotomy of control", dimension: "heart", depth: 2, intensity: 4, agency: 5, mode: "share", evidence: "Explained it to my sister without notes", session: s2 }),
+    ].join("\n") + "\n",
+    "efficacy/evidence.jsonl": [
+      JSON.stringify({ ts: d(5), type: "efficacy", source: "mastery", text: "Ran the courtyard meeting; nine neighbours came", theme: "Facilitating meetings", theme_id: "facilitating-meetings", attribution: "effort", session: "" }),
+      JSON.stringify({ ts: d(2), type: "efficacy", source: "mastery", text: "Explained the dichotomy of control without notes", theme: "Stoic dichotomy of control", theme_id: "stoic-dichotomy-of-control", attribution: "strategy", session: s2 }),
+    ].join("\n") + "\n",
+    "experiments/sample_ask-two-neighbours.md": MM.dumpFrontMatter({ id: "sample_ask-two-neighbours", title: "Ask two neighbours to co-shape the agenda", status: "running", created: d(6), due: d(-3).slice(0, 10), theme: "Facilitating meetings", dimension: "polis", peers: "" },
+      "# Ask two neighbours to co-shape the agenda\n\n## Question\n\nDo people join more if they help set the agenda?\n\n## The smallest action\n\nSend the draft to two neighbours.\n\n## Result\n\n## Reflection\n"),
+    "commons/outbox/sample_oblomov-reflection.md": MM.dumpFrontMatter({ title: "Reflection on the Oblomov effect", destination: "NEXT chat", consent: "pending", created: d(1) },
+      "## Draft\n\nI notice I let AI draft my emails even when I want to get better at writing them.\n"),
+    ".mindmate/channel/feed.json": JSON.stringify({ fetched_at: d(0), source: "sample", feed: { schema: 1, updated: d(0).slice(0, 10),
+      releases: [{ version: "0.3.0", tag: "v0.3.0-seed", track: "seed", date: d(1).slice(0, 10), title: "Sample release: better retrieval", url: "https://github.com/maxsenges/mind-mate/releases",
+        assets: {}, notes: ["This is sample data to show how updates appear."], schema_version: "0.2", migration: "none" }],
+      messages: [{ id: "sample-welcome", date: d(1).slice(0, 10), expires: "", lang: "all", title: "Welcome to the first circle of hosts (sample)", body: "Messages from the Mind-Mate project appear here. Your Mind-Mate shows them to you once; you decide what to do with them.", link: "https://github.com/maxsenges/mind-mate/discussions/24" }] } }, null, 2),
+    ".mindmate/channel/state.json": JSON.stringify({ last_check: d(0), skipped: [], remind_after: {}, seen_messages: [], installed: { version: "0.2.0", tag: "v0.2.0-seed", track: "seed" } }, null, 2),
+  };
+})();
+
+if (location.hash === "#demo") openDemo(); else render();
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-# Data model · schema 0.1
+# Data model · schema 0.2
 
 The host folder is the Mind-Mate's only memory. This is its specification. Any tool that follows it can read and write a Mind-Mate folder. Changing it requires a schema version bump, an entry in CHANGELOG.md with a migration description, and an engine that can read the previous version.
 
@@ -19,7 +19,11 @@ The host folder is the Mind-Mate's only memory. This is its specification. Any t
 | `commons/contributions.md` | Markdown | host | one line per contribution |
 | `commons/outbox/*.md` | Markdown + front matter | host | drafts to share; `consent: pending/given/withdrawn` |
 | `index/bm25.json` | JSON | derived | deletable; rebuilt automatically |
+| `dashboard.html` | HTML | skill | the Control Dashboard, copied from the skill and refreshed when its version changes |
+| `updates/` | files | derived | verified release downloads and skill backups; not exported |
 | `.mindmate/config.json` | JSON | settings | see below |
+| `.mindmate/channel/feed.json` | JSON | derived | last validated channel feed: `{fetched_at, source, feed}` |
+| `.mindmate/channel/state.json` | JSON | host decisions | `last_check`, `last_attempt`, `last_error`, `skipped` (tags), `remind_after` (tag → date), `seen_messages` (ids), `installed` (version, tag, track) |
 
 ## Front matter
 
@@ -101,11 +105,36 @@ Rubrics: `skill/mind-mate/references/learning-model.md`.
   "next_invitations": "gentle",
   "transcripts": "full",
   "heat_half_life_days": 30,
-  "cloud_sync": "none"
+  "cloud_sync": "none",
+  "updates_channel": "on",
+  "update_track": "seed",
+  "update_check_days": 1,
+  "channel_messages": "on",
+  "feed_url": "https://raw.githubusercontent.com/maxsenges/mind-mate/main/channel/feed.json"
 }
 ```
 
-`language`: en, de (views); `next_invitations`: off, gentle, active; `transcripts`: full, summary, off; `cloud_sync` is reserved and cannot be changed through `mm.py config` until a Loyalty-reviewed cloud design exists.
+`language`: en, de (views); `next_invitations`: off, gentle, active; `transcripts`: full, summary, off; `updates_channel`: on, off, ask; `update_track`: seed, park; `update_check_days`: 1-30; `channel_messages`: on, off; `feed_url` must point to an allowed channel host and is not settable through `mm.py config`; `cloud_sync` is reserved and cannot be changed through `mm.py config` until a Loyalty-reviewed cloud design exists.
+
+## The channel feed (`channel/feed.json` in the repository)
+
+```json
+{
+  "schema": 1, "updated": "2026-12-19", "moved_to": "(optional new feed URL)",
+  "releases": [{"version": "0.2.0", "tag": "v0.2.0-seed", "track": "seed", "date": "2026-12-19",
+                "title": "…", "notes": ["…"], "url": "https://github.com/…/releases/tag/v0.2.0-seed",
+                "assets": {"mind-mate.zip": {"url": "https://github.com/…/mind-mate.zip", "sha256": "64 hex"}},
+                "schema_version": "0.2", "migration": "none | automatic | ask"}],
+  "messages": [{"id": "2026-12-19-welcome", "date": "2026-12-19", "expires": "2027-03-31", "lang": "all | en | de",
+                "title": "≤ 100 chars", "body": "≤ 700 chars, plain text", "link": "https://(allowed host)/…"}]
+}
+```
+
+Mind-Mates drop anything malformed (`mm.validate_feed`); CI rejects it before it is published (`scripts/validate_channel.py`). Installed skills carry a `RELEASE` file with their tag, stamped at build time.
+
+## Migration 0.1 → 0.2
+
+Automatic on first use: channel settings are added with `updates_channel: ask` (hosts who started earlier never agreed to the channel), `updates/` and `.mindmate/channel/` are created, `dashboard.html` is placed, and the migration is recorded in `config.migrations`. Nothing is deleted.
 
 ## Derived values
 

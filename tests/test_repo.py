@@ -22,6 +22,7 @@ class RepoTest(unittest.TestCase):
         files, problems = loyalty_lint.run(ROOT / "skill")
         self.assertTrue(files)
         self.assertEqual(problems, [])
+        self.assertIn("channel.py", {f.name for f in files})
 
     def test_loyalty_lint_catches_violations(self):
         bad = ROOT / "tests" / "_tmp_bad.py"
@@ -31,6 +32,50 @@ class RepoTest(unittest.TestCase):
         finally:
             bad.unlink()
         self.assertEqual(len(problems), 2)
+
+    def test_gateway_rules(self):
+        tmp = ROOT / "tests" / "_tmp_gateway.py"
+        tmp.write_text("import urllib.request\nurllib.request.Request('https://x', data=b'1', method='POST')\n"
+                       "urllib.request.urlopen('https://x', b'body')\n", encoding="utf-8")
+        try:
+            problems = loyalty_lint.check_file(tmp, gateway=True)
+        finally:
+            tmp.unlink()
+        self.assertTrue(any("method" in p for p in problems))
+        self.assertTrue(any("body" in p for p in problems))
+
+    def test_only_the_gateway_may_import_the_channel(self):
+        tmp = ROOT / "tests" / "_tmp_importer.py"
+        tmp.write_text("import channel\n", encoding="utf-8")
+        try:
+            self.assertTrue(loyalty_lint.check_file(tmp))
+        finally:
+            tmp.unlink()
+
+    def test_dashboard_must_stay_sealed(self):
+        real = (SKILL / "assets" / "dashboard.html").read_text(encoding="utf-8")
+        tmp = ROOT / "tests" / "_tmp_dashboard.html"
+        try:
+            tmp.write_text(real.replace("default-src 'none';", "default-src 'none'; connect-src https:;"), encoding="utf-8")
+            self.assertTrue(loyalty_lint.check_dashboard(tmp))
+            tmp.write_text(real.replace("// ==CORE END==", "fetch('https://x');\n// ==CORE END=="), encoding="utf-8")
+            self.assertTrue(loyalty_lint.check_dashboard(tmp))
+        finally:
+            tmp.unlink()
+        self.assertEqual(loyalty_lint.check_dashboard(SKILL / "assets" / "dashboard.html"), [])
+
+    def test_channel_feed_is_valid_and_validator_is_strict(self):
+        import json
+        import validate_channel
+        self.assertEqual(validate_channel.validate(ROOT / "channel" / "feed.json"), [])
+        bad = json.loads((ROOT / "channel" / "feed.json").read_text(encoding="utf-8"))
+        bad["messages"].append({"id": "phish", "date": "2026-12-19", "title": "x", "body": "y", "link": "https://evil.example"})
+        tmp = ROOT / "tests" / "_tmp_feed.json"
+        tmp.write_text(json.dumps(bad), encoding="utf-8")
+        try:
+            self.assertTrue(validate_channel.validate(tmp))
+        finally:
+            tmp.unlink()
 
     def test_versions_agree(self):
         v = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
@@ -58,6 +103,11 @@ class RepoTest(unittest.TestCase):
             if "scaffold_script" in yaml_text:
                 self.assertTrue((case / "place-files.sh").exists(), case.name)
                 self.assertTrue((case / "files").is_dir(), case.name)
+
+    def test_dashboard_version_matches(self):
+        text = (SKILL / "assets" / "dashboard.html").read_text(encoding="utf-8")
+        v = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        self.assertIn(f'<meta name="mindmate-dashboard" content="{v}">', text)
 
     def test_no_private_memory_committed(self):
         for cfg in ROOT.rglob(".mindmate/config.json"):

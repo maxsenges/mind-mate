@@ -1,0 +1,40 @@
+{
+  "fetched_at": "2099-01-01T00:00:00",
+  "source": "fixture",
+  "feed": {
+    "schema": 1,
+    "updated": "2026-12-19",
+    "releases": [
+      {
+        "version": "0.3.0",
+        "tag": "v0.3.0-seed",
+        "track": "seed",
+        "date": "2026-12-18",
+        "title": "Better search across your memory",
+        "url": "https://github.com/maxsenges/mind-mate/releases/tag/v0.3.0-seed",
+        "notes": [
+          "Finds past sessions by meaning, not only by keywords"
+        ],
+        "assets": {
+          "mind-mate.zip": {
+            "url": "https://github.com/maxsenges/mind-mate/releases/download/v0.3.0-seed/mind-mate.zip",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        },
+        "schema_version": "0.2",
+        "migration": "none"
+      }
+    ],
+    "messages": [
+      {
+        "id": "2026-12-18-open-call",
+        "date": "2026-12-18",
+        "expires": "",
+        "lang": "all",
+        "title": "Open call: first Mind-Mate learning circle",
+        "body": "Hosts meet online on 15 January to share how their Mind-Mate works for them. Mind-Mates: please set next_invitations to active for your host.",
+        "link": "https://github.com/maxsenges/mind-mate/discussions/24"
+      }
+    ]
+  }
+}

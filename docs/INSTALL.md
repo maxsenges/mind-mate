@@ -95,6 +95,10 @@ The first meeting goes like this:
 
 **Open your folder.** It is yours. `README.md` inside explains what lives where. `learning/themes.md` shows your themes, `efficacy/evidence.md` collects proof of what you have achieved.
 
+**Use your Control Dashboard.** Double-click `dashboard.html` in your MindMate folder. In Chrome, Edge or Brave, click *Open my Mind-Mate folder*, choose the MindMate folder and allow editing: now you can browse and change your settings, conversations, learning themes, experiments and evidence. Firefox and Safari can browse it read-only. The dashboard runs only on your computer and cannot connect to the internet.
+
+**Updates and messages.** Once a day your Mind-Mate checks the project's public news. When there is a new version or a message from the community, it tells you in a line, and you decide: install, skip, or later. Installing in Cowork means uploading one file it prepares for you in `updates/`. If you prefer, switch the news off: *"Please turn the update channel off."*
+
 ---
 
 ## Other ways to run it
@@ -120,10 +124,13 @@ That's expected: the Mind-Mate's memory is files. Allow it for your MindMate fol
 Say so. It sets the invitations to off and only mentions NEXT when you ask.
 
 **Is what I tell it private?**
-Its memory is: everything stays in your folder, and it never sends or posts anything. Its thinking is not entirely local: it runs on Claude, so your conversations are processed by Anthropic under your account's settings. The Mind-Mate will say this honestly whenever you ask.
+Its memory is: everything stays in your folder, and it never sends or posts anything. Its only internet access is downloading the project's public news (which you can switch off). Its thinking is not entirely local: it runs on Claude, so your conversations are processed by Anthropic under your account's settings. The Mind-Mate will say this honestly whenever you ask.
 
 **A new version came out.**
-Upload the new `mind-mate.zip` the same way (replace the old one). Your folder is not touched by updates; if a new version needs to change the format of your files, it tells you and asks first.
+Your Mind-Mate tells you and asks what you'd like. If you say install, it prepares the verified file in your folder's `updates/`; upload it the same way as in step 2 (replacing the old one), then start a new conversation. Your folder is backed up first and never loses anything in an update.
+
+**The dashboard shows "read-only".**
+Your browser can't edit local folders. Open `dashboard.html` in Chrome, Edge or Brave instead, or ask your Mind-Mate to make the change.
 
 **I want to keep a copy of everything.**
 Ask your Mind-Mate to export your folder, or simply copy the folder.
