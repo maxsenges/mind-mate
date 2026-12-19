@@ -1,7 +1,33 @@
 {
   "schema": 1,
   "updated": "2026-12-19",
-  "releases": [],
+  "releases": [
+    {
+      "version": "0.2.0",
+      "tag": "v0.2.0-seed",
+      "track": "seed",
+      "date": "2026-12-19",
+      "title": "Control Dashboard and update channel",
+      "notes": [
+        "Control Dashboard: open dashboard.html in your MindMate folder to see and change everything your Mind-Mate remembers. It cannot connect to the internet.",
+        "Update channel: hear about new versions and community news; you decide about every update.",
+        "Loyalty promise 3 changes (downloads only, nothing about you is sent); new promise 12: updates are your choice."
+      ],
+      "url": "https://github.com/maxsenges/mind-mate/releases/tag/v0.2.0-seed",
+      "assets": {
+        "mind-mate.zip": {
+          "url": "https://github.com/maxsenges/mind-mate/releases/download/v0.2.0-seed/mind-mate.zip",
+          "sha256": "22d10117acce1a1db264db43e20c8e8fda2b4c9d21347b7940e11e7e783b0648"
+        },
+        "MindMate_Package.zip": {
+          "url": "https://github.com/maxsenges/mind-mate/releases/download/v0.2.0-seed/MindMate_Package.zip",
+          "sha256": "0c65390178d01149f1266c0f649dc0b3f2213aa4eec9b85d9ea32fcf4e9b1bcc"
+        }
+      },
+      "schema_version": "0.2",
+      "migration": "automatic"
+    }
+  ],
   "messages": [
     {
       "id": "2026-12-19-welcome-first-hosts",
