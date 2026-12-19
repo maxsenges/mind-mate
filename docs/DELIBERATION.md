@@ -48,4 +48,6 @@ We borrow from deliberative democracy and from NEXT's own practice:
 
 **16 · Accessibility.** Voice-first use, plain language, low literacy, neurodivergent learners: what must change?
 
+**17 · Looking hosts up.** Should the Mind-Mate ever search the web for a host's name (with consent), or only open links the host gives? What is the right balance between a quick start and data minimization?
+
 Add questions as issues with the `deliberation` label; stewards keep this list current.

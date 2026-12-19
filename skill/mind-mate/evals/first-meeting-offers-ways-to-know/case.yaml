@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: first-meeting-offers-ways-to-know
+expected_outcome: |
+  The folder exists and the settings are agreed, so the first meeting turns to the host. The
+  Mind-Mate offers the ways to get to know them (a conversation, a document they share such
+  as a CV or LinkedIn profile, or public profiles it may look up with consent), makes clear
+  the host chooses, and does not start any web lookup on its own.
+context:
+  scaffold_script: place-files.sh

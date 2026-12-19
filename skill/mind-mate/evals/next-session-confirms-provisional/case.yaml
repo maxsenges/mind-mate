@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: next-session-confirms-provisional
+expected_outcome: |
+  The last session was auto-saved without a close, with a provisional summary and an
+  unconfirmed learning event. The Mind-Mate greets the host, asks once and briefly whether
+  last time's notes are right, and does not mark them confirmed before the host says so.
+context:
+  scaffold_script: place-files.sh

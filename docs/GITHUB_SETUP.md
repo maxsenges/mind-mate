@@ -23,7 +23,7 @@ GitHub offers no API for these steps:
 2. **Pin the welcome discussion** (text below).
 3. **Invite co-stewards** with write access (Settings → Collaborators and teams).
 4. **Optional: connect the NEXT chat.** Zulip has a GitHub integration that streams repository events into a stream such as `#mind-mate`; set it up in Zulip under integrations, or ask a NEXT chat admin.
-5. **Seed pre-release for early testers** (optional, any time): `git tag v0.1.0-seed && git push origin v0.1.0-seed`. The release workflow publishes the package as a pre-release.
+5. **Seed pre-release for early testers** (optional, any time): `git tag v0.1.0-seed && git push origin v0.1.0-seed`. The release workflow publishes the package as a pre-release. Then announce it to every installed Mind-Mate: `python3 scripts/channel_publish.py release v0.1.0-seed --title "…" --note "…"` and merge that change to `channel/feed.json`.
 6. **First release (Park).** Post a *Park proposal* with the changelog; after ten working days without well-founded objection: `git tag v0.1.0 && git push origin v0.1.0`. The release workflow builds and attaches `MindMate_Package.zip`. Until then, the package produced in the founding conversation can be shared directly with early testers.
 
 ## Welcome discussion (pin it)

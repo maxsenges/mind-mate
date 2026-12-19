@@ -3,7 +3,7 @@
 **A loyal learning companion that belongs to the person it serves.**
 
 [![CI](https://github.com/maxsenges/mind-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/maxsenges/mind-mate/actions/workflows/ci.yml)
-· Stable: **0.1.0** · **0.2 in [Loyalty review](https://github.com/maxsenges/mind-mate/pull/25)** (update channel, auto-save, getting to know you, Control Dashboard): testers use [v0.2.0-seed.4](https://github.com/maxsenges/mind-mate/releases/tag/v0.2.0-seed.4) · Status: **Jungle** (a seed, open for everyone to shape)
+· Version 0.2.0 (seed pre-releases, in [Loyalty review](https://github.com/maxsenges/mind-mate/pull/25)) · Status: **Jungle** (a seed, open for everyone to shape)
 
 The Mind-Mate is a Claude skill that helps a person explore and unfold their potential: humanistic *Bildung* and practical skills alike. Its aim is not to deliver knowledge but to grow a person who more often thinks *"I can make this happen"*, and then does: self-efficacy, an internal locus of control, and the confidence to begin things with others.
 
@@ -13,9 +13,15 @@ It is built on three commitments:
 2. **The NEXT worldview.** The Mind-Mate sees the world through the [Next Societal Operating System](https://nextsociety.ieb.net): AI should augment human agency, not automate it away. Its One Rule comes from NEXT's Mission 1: *scaffold, never substitute.*
 3. **A disclosed bias toward action.** Self-efficacy, action-learning, experiments, co-creation, peer production and political participation (strictly non-partisan), including an invitation to the NEXT community and its missions, which the host can dial to off, gentle or active.
 
+## What's new in 0.2
+
+- **Update channel.** Every installed Mind-Mate can hear about new versions and short messages from the project. It only downloads a public feed and sends nothing about the host; hosts decide about every update (install, skip, later) and can switch it off. → [channel/](channel/README.md)
+- **Getting to know you.** After disclosing its beliefs and settings, the Mind-Mate offers hosts a choice: talk, share a CV or LinkedIn profile, or let it read their public profiles (with consent, and identity confirmed). Documents yield a draft the host corrects; what only the host can say is always asked.
+- **Control Dashboard.** `dashboard.html` in every host's folder: browse and amend settings, conversations, learning, experiments, evidence and updates in the browser. It cannot connect to the internet. Try it with sample data: open [the file](skill/mind-mate/assets/dashboard.html) locally and choose *Explore with sample data*.
+
 ## For hosts: install it
 
-Download `MindMate_Package.zip` from the [releases page](https://github.com/maxsenges/mind-mate/releases) (until the first Park release, the newest *seed* pre-release is the one to try), unzip it, and follow *How to Install Your Mind-Mate* inside. In short: upload the skill to Claude, create a Claude Cowork project on an empty folder on your computer, paste the project instructions, say hello. Full memory needs Claude Cowork (Claude Desktop) or Claude Code; in plain web chat it runs in a reduced *travel mode*.
+Download `MindMate_Package.zip` from the [releases page](https://github.com/maxsenges/mind-mate/releases) (until the first Park release, the newest *seed* pre-release is the one to try), unzip it, and follow *How to Install Your Mind-Mate* inside. In short: upload the skill to Claude, create a Claude Cowork project on an empty folder on your computer, paste the project instructions, say hello. The guide also explains the Control Dashboard and how updates reach you. Running version 0.1? The guide's *Upgrading from version 0.1* takes three steps. Full memory needs Claude Cowork (Claude Desktop) or Claude Code; in plain web chat it runs in a reduced *travel mode*.
 
 ## For contributors: start here
 
@@ -40,8 +46,11 @@ skill/mind-mate/            the skill itself (this is what gets packaged)
 ├── references/             loaded on demand: loyalty, NEXT worldview, onboarding, memory protocol,
 │                           stances, learning model, action-learning, NEXT community
 ├── scripts/mm.py           the local memory engine (Python stdlib, no network)
+├── scripts/channel.py      the update channel: the only network access, downloads only
+├── assets/dashboard.html   the Control Dashboard, copied into every host's folder
 ├── assets/templates/       files a new host folder starts with
 └── evals/                  behaviour tests (not packaged)
+channel/feed.json           releases and messages that reach every installed Mind-Mate
 docs/                       install guide, architecture, data model, deliberation, GitHub setup, sources
 scripts/                    build, validation, loyalty lint, PDF guide, GitHub bootstrap
 tests/                      unittest suite

@@ -146,7 +146,9 @@ def parse(md):
                 i += 1
             data = [[Paragraph(inline(c), S["cellh"] if r == 0 else S["cell"]) for c in row]
                     for r, row in enumerate(rows)]
-            t = Table(data, colWidths=[170 * mm / len(rows[0])] * len(rows[0]), repeatRows=1)
+            longest = [max(len(r[c]) if c < len(r) else 0 for r in rows) for c in range(len(rows[0]))]
+            shares = [min(max(n / (sum(longest) or 1), 0.18), 0.62) for n in longest]
+            t = Table(data, colWidths=[170 * mm * x / sum(shares) for x in shares], repeatRows=1)
             t.setStyle(TableStyle([
                 ("BACKGROUND", (0, 0), (-1, 0), SOFT), ("GRID", (0, 0), (-1, -1), 0.5, RULE),
                 ("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 5),

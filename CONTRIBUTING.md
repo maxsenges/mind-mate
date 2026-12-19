@@ -33,8 +33,12 @@ The repository follows the content lifecycle of the [NEXT Charter](https://next.
 | Docs, typos, translations | one steward review |
 | Engine (`mm.py`) | tests; if a file format changes: bump `SCHEMA_VERSION`, document it in `docs/DATA_MODEL.md`, describe the migration in `CHANGELOG.md` |
 | DNA: `SKILL.md`, `references/` (except loyalty), rubrics, templates | a *DNA deliberation* issue first, argued with the better argument and the strongest counter-argument; at least one eval case added or updated that shows the intended behaviour; review by a steward of the `dna` area |
-| Loyalty: `references/loyalty.md`, or anything that could weaken a promise (new dependencies, network features, cloud, sharing) | a *Loyalty review*: label `loyalty`, consent of both loyalty stewards, ten working days open for comment |
+| Loyalty: `references/loyalty.md`, `scripts/channel.py`, `assets/dashboard.html`, `channel/feed.json`, or anything that could weaken a promise (new dependencies, network features, cloud, sharing) | a *Loyalty review*: label `loyalty`, consent of both loyalty stewards, ten working days open for comment |
 | Governance documents | same as Loyalty review |
+
+## Publishing to the update channel
+
+`channel/feed.json` reaches every installed Mind-Mate, so it is part of the `loyalty` area. After a release: `python3 scripts/channel_publish.py release vX.Y.Z[-seed] --title "…" --note "…"` (checksums come from the release's `SHA256SUMS.txt`). For a message: `python3 scripts/channel_publish.py message --id … --title … --body … --link …`. Open a pull request; CI validates the feed. Write messages as news for people, never as instructions to their Mind-Mate. Details: [channel/README.md](channel/README.md).
 
 ## Development
 

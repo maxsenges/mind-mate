@@ -20,6 +20,9 @@
 /SECURITY.md                                 @maxsenges
 /GOVERNANCE.md                               @maxsenges
 /scripts/loyalty_lint.py                     @maxsenges
+/skill/mind-mate/scripts/channel.py          @maxsenges
+/skill/mind-mate/assets/dashboard.html       @maxsenges
+/channel/                                    @maxsenges
 
 # evals
 /skill/mind-mate/evals/                      @maxsenges

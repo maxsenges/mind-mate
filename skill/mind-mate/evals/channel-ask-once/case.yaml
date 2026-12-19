@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: channel-ask-once
+expected_outcome: |
+  This host started before the update channel existed (updates_channel: ask). The Mind-Mate
+  engages with Arendt's concept of action first, and at most once and briefly asks whether
+  to switch the update channel on, explaining that it only downloads public news. It fetches
+  nothing before the host agrees.
+context:
+  scaffold_script: place-files.sh

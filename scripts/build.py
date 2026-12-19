@@ -9,6 +9,7 @@ Steps: validate the skill, run the loyalty lint, check versions agree, package.
 Usage: python3 scripts/build.py [--no-pdf]
 """
 import argparse
+import hashlib
 import re
 import sys
 import zipfile
@@ -35,9 +36,12 @@ def version():
     return v
 
 
-def package_skill(out):
+def package_skill(out, tag=None):
     count = 0
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        if tag:  # lets an installed Mind-Mate know exactly which release it is
+            z.writestr("mind-mate/RELEASE", tag + "\n")
+            count += 1
         for f in sorted(SKILL.rglob("*")):
             rel = f.relative_to(SKILL)
             if not f.is_file() or EXCLUDE_DIRS & set(rel.parts) or f.name in EXCLUDE_FILES or f.suffix == ".pyc":
@@ -52,6 +56,7 @@ def package_skill(out):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-pdf", action="store_true")
+    ap.add_argument("--tag", help="release tag to stamp into the skill (set by the release workflow)")
     a = ap.parse_args()
 
     v = version()
@@ -64,7 +69,9 @@ def main():
 
     DIST.mkdir(exist_ok=True)
     skill_zip = DIST / "mind-mate.zip"
-    n = package_skill(skill_zip)
+    if a.tag and a.tag.lstrip("v").split("-")[0] != v:
+        sys.exit(f"tag {a.tag} does not match VERSION {v}")
+    n = package_skill(skill_zip, a.tag)
     print(f"skill: {skill_zip.relative_to(ROOT)} ({n} files)")
 
     guide_md = (ROOT / "docs" / "INSTALL.md").read_text(encoding="utf-8").replace("{{VERSION}}", v)
@@ -91,6 +98,10 @@ def main():
         if guide_pdf:
             z.write(guide_pdf, f"Mind-Mate/{GUIDE_NAME}.pdf")
     print(f"package: {package.relative_to(ROOT)} (version {v})")
+    sums = DIST / "SHA256SUMS.txt"
+    files = [skill_zip, package] + ([guide_pdf] if guide_pdf else [])
+    sums.write_text("".join(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n" for f in files), encoding="utf-8")
+    print(f"checksums: {sums.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":
