@@ -4,6 +4,31 @@
   "releases": [
     {
       "version": "0.2.0",
+      "tag": "v0.2.0-seed.2",
+      "track": "seed",
+      "date": "2026-12-19",
+      "title": "Getting to know you: talk, share a CV or LinkedIn profile, or let it read your profiles",
+      "notes": [
+        "In the first meeting you choose how your Mind-Mate gets to know you; documents become a draft you correct.",
+        "Name searches only with your yes; no contact details or words of others are taken; forget any source anytime.",
+        "New Loyalty promise 13: you author your own portrait. Includes the Control Dashboard and the update channel."
+      ],
+      "url": "https://github.com/maxsenges/mind-mate/releases/tag/v0.2.0-seed.2",
+      "assets": {
+        "mind-mate.zip": {
+          "url": "https://github.com/maxsenges/mind-mate/releases/download/v0.2.0-seed.2/mind-mate.zip",
+          "sha256": "c08a4a957fb8472a2e4fa2336dc812c26c7cf52bd32d86def3593dc652dbfcb3"
+        },
+        "MindMate_Package.zip": {
+          "url": "https://github.com/maxsenges/mind-mate/releases/download/v0.2.0-seed.2/MindMate_Package.zip",
+          "sha256": "11a4d225a086f20144ec6aab616bee03018a19886231d394002c61bc785389c3"
+        }
+      },
+      "schema_version": "0.2",
+      "migration": "automatic"
+    },
+    {
+      "version": "0.2.0",
       "tag": "v0.2.0-seed",
       "track": "seed",
       "date": "2026-12-19",
