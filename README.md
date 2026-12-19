@@ -20,7 +20,7 @@ It is built on three commitments:
 
 ## For hosts: install it
 
-Download `MindMate_Package.zip` from the [releases page](https://github.com/maxsenges/mind-mate/releases) (until the first Park release, the newest *seed* pre-release is the one to try), unzip it, and follow *How to Install Your Mind-Mate* inside. In short: upload the skill to Claude, create a Claude Cowork project on an empty folder on your computer, paste the project instructions, say hello. Full memory needs Claude Cowork (Claude Desktop) or Claude Code; in plain web chat it runs in a reduced *travel mode*.
+Download `MindMate_Package.zip` from the [releases page](https://github.com/maxsenges/mind-mate/releases) (until the first Park release, the newest *seed* pre-release is the one to try), unzip it, and follow *How to Install Your Mind-Mate* inside. In short: upload the skill to Claude, create a Claude Cowork project on an empty folder on your computer, paste the project instructions, say hello. The guide also explains the Control Dashboard and how updates reach you. Running version 0.1? The guide's *Upgrading from version 0.1* takes three steps. Full memory needs Claude Cowork (Claude Desktop) or Claude Code; in plain web chat it runs in a reduced *travel mode*.
 
 ## For contributors: start here
 

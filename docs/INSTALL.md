@@ -4,6 +4,8 @@
 
 Your Mind-Mate is a learning companion that belongs to you. It remembers by writing plain-text files into a folder on your own computer, so the setup has two parts: you give Claude the Mind-Mate skill, and you give the Mind-Mate a folder to live in. Follow the steps in order. If something looks different from what is described here, the troubleshooting section at the end covers the common cases.
 
+> **New in version 0.2:** a **Control Dashboard** to see and change everything your Mind-Mate remembers, right in your browser, and an **update channel** that tells you about new versions and community news, while every update stays your decision. Both are explained below. Already using version 0.1? Jump to *Upgrading from version 0.1*.
+
 ---
 
 ## What you received
@@ -17,6 +19,7 @@ A folder called **Mind-Mate** with:
 
 - A paid Claude plan and the latest **Claude Desktop** app (for Claude Cowork), from claude.com/download. This is the recommended way: the Mind-Mate works directly in a folder on your computer.
 - Or **Claude Code**, if you are comfortable with a terminal (see "Other ways to run it" below).
+- For the Control Dashboard: a web browser. **Chrome, Edge or Brave** can edit; Firefox and Safari can only browse.
 
 In the web or mobile chat alone, the Mind-Mate still works, but it cannot keep a folder on your computer. It then hands you a memory file to download after each session ("travel mode").
 
@@ -69,11 +72,11 @@ Open a new conversation **inside the project** and say hello, for example:
 
 The first meeting goes like this:
 
-1. Your Mind-Mate introduces itself and tells you four honest things: the worldview it holds (NEXT), its biases, what it remembers and where, and where its thinking happens.
-2. It asks where to create its files and three settings: language, whether to keep full transcripts, and how often it may invite you to the NEXT community (off, gentle or active).
+1. Your Mind-Mate introduces itself and tells you five honest things: the worldview it holds (NEXT), its biases, what it remembers and where, where its thinking happens, and that it checks the project's public news once a day (sending nothing about you).
+2. It asks where to create its files and a few settings: language, whether to keep full transcripts, how often it may invite you to the NEXT community (off, gentle or active), and whether the news check stays on.
 3. It creates its files in your folder. Claude may ask your permission to write there; allow it.
 4. It has a conversation with you about what you want to learn, become and begin. This can take half an hour or stretch over several sessions.
-5. It ends with one small first step that you choose.
+5. It ends with one small first step that you choose, and shows you your folder, including `dashboard.html`, your Control Dashboard.
 
 ---
 
@@ -95,9 +98,93 @@ The first meeting goes like this:
 
 **Open your folder.** It is yours. `README.md` inside explains what lives where. `learning/themes.md` shows your themes, `efficacy/evidence.md` collects proof of what you have achieved.
 
-**Use your Control Dashboard.** Double-click `dashboard.html` in your MindMate folder. In Chrome, Edge or Brave, click *Open my Mind-Mate folder*, choose the MindMate folder and allow editing: now you can browse and change your settings, conversations, learning themes, experiments and evidence. Firefox and Safari can browse it read-only. The dashboard runs only on your computer and cannot connect to the internet.
+**See and change everything yourself** in the Control Dashboard, and **decide about updates** when your Mind-Mate mentions one. Both follow next.
 
-**Updates and messages.** Once a day your Mind-Mate checks the project's public news. When there is a new version or a message from the community, it tells you in a line, and you decide: install, skip, or later. Installing in Cowork means uploading one file it prepares for you in `updates/`. If you prefer, switch the news off: *"Please turn the update channel off."*
+---
+
+## Your Control Dashboard
+
+The dashboard is a page in your MindMate folder, `dashboard.html`, that shows everything your Mind-Mate remembers and lets you change it. It runs only on your computer. Its built-in security rule forbids it any connection to the internet, so nothing you see or change there can leave your device.
+
+### Open it
+
+1. Open your MindMate folder and double-click **`dashboard.html`**. It opens in your web browser.
+2. If it opened in Safari or Firefox, you can browse but not edit. To edit, right-click the file, choose **Open With**, and pick **Chrome**, **Edge** or **Brave**.
+3. Click **Open my Mind-Mate folder** and select your **MindMate** folder (the one containing `dashboard.html`).
+4. Your browser asks whether the page may view the folder, and then whether it may save changes. Allow both. Browsers ask again after you close them; that is normal.
+
+Want to look around first? Click **Explore with sample data**: a made-up host, nothing is saved.
+
+### What you can do there
+
+| Tab | What you can see and change |
+|---|---|
+| **Overview** | your last session and next step, what is alive now, your balance across head, heart, hand and polis, how much of the work you did yourself (agency), open experiments, drafts waiting for you, news |
+| **Settings** | your name, language, NEXT invitations (off, gentle, active), transcripts (full, summary, off), the update channel (on, off) and which releases you hear about |
+| **Profile & compass** | edit `host.md` (who you are, in your words) and `compass.md` (why you learn, your current quests) |
+| **Conversations** | search and read every session; correct a title, summary, next step or the transcript; delete a conversation (this also removes what was recorded in it) |
+| **Learning** | all your themes with depth, heat and agency; correct the scores of any learning event; log learning you did on your own; rename a theme; forget a theme |
+| **Experiments** | your action-learning experiments: update status and results, start a new one |
+| **Evidence** | your proof of what you can do: correct, delete or add entries |
+| **Commons** | your notes on NEXT and your contributions; decide about outbox drafts (pending, given, withdrawn) |
+| **Updates** | the version you run, available updates (with *Remind me in a week* and *Skip this version*), and messages from the project |
+
+### Good to know
+
+- Your Mind-Mate sees your changes in the next session and refreshes its summary files automatically.
+- If your Mind-Mate wrote to a file after you opened the dashboard, the dashboard refuses to overwrite it and asks you to reload. Nothing gets lost by accident.
+- Deleting is permanent. Before big clean-ups, ask your Mind-Mate to export a backup of your folder.
+- You can always also just ask your Mind-Mate to change something.
+
+---
+
+## Updates and messages
+
+Your Mind-Mate is connected to the project that makes it, in one direction: it can hear from the project, and nothing about you goes back.
+
+### What happens
+
+- At most once a day, at the start of a session, your Mind-Mate downloads the project's public news file from GitHub. It lists new versions and short messages from the community (an invitation to a call, a new question to discuss).
+- That download sends **nothing about you**: no name, no identifier, no usage data, nothing from your folder. Like any visit to a website, GitHub sees your internet address and the time.
+- When there is something new, your Mind-Mate tells you in one line, usually after you've started talking or at the end of the session. Messages are shown as what they are, news from the community; your Mind-Mate never takes instructions from them.
+
+### You decide about every update
+
+When a new version is available, you choose:
+
+- **Install.** Your Mind-Mate first makes a backup of your folder, then downloads the new version and checks that it is exactly the published file (checksum).
+- **Skip this version.** You won't hear about it again.
+- **Later.** It reminds you in a week.
+
+You can also make these choices in the dashboard's **Updates** tab.
+
+### Installing an update in Claude Cowork
+
+Claude doesn't let a skill replace itself in Cowork, so installing takes one upload:
+
+1. Say *"Yes, install it."* Your Mind-Mate backs up your folder and puts the verified file into your folder's **`updates`** subfolder (for example `mind-mate-v0.3.0-seed.zip`).
+2. In Claude, open **Plugins**, click **Add**, then **Upload plugin**, and choose that file. Replace the old mind-mate when asked.
+3. Start a new conversation inside your project. Your Mind-Mate now runs the new version and updates its files if needed, without deleting anything.
+
+In Claude Code, your Mind-Mate installs the update itself after your yes, with a backup of the old version.
+
+### Your settings
+
+- *"Please turn the update channel off"* (or on), or use the dashboard's Settings tab.
+- *"Only tell me about stable releases."* Otherwise you also hear about *seed* versions: early test versions for people who like to try new things first.
+- *"Don't show me messages from the project"* keeps update notices but hides community messages.
+
+---
+
+## Upgrading from version 0.1
+
+If you installed the Mind-Mate before version 0.2, it doesn't have the update channel yet, so this one time you update by hand:
+
+1. Download the new package (`MindMate_Package.zip`) from the releases page, https://github.com/maxsenges/mind-mate/releases, and unzip it.
+2. In Claude, open **Plugins**, click **Add**, then **Upload plugin**, choose the new `mind-mate.zip`, and replace the old version.
+3. Start a new conversation in your Mind-Mate project.
+
+Your folder upgrades itself on first use: nothing is deleted, `dashboard.html` appears, and your Mind-Mate asks you once whether you want the update channel switched on. It fetches nothing until you have said yes. From then on, future updates come to you through the channel.
 
 ---
 
@@ -124,13 +211,25 @@ That's expected: the Mind-Mate's memory is files. Allow it for your MindMate fol
 Say so. It sets the invitations to off and only mentions NEXT when you ask.
 
 **Is what I tell it private?**
-Its memory is: everything stays in your folder, and it never sends or posts anything. Its only internet access is downloading the project's public news (which you can switch off). Its thinking is not entirely local: it runs on Claude, so your conversations are processed by Anthropic under your account's settings. The Mind-Mate will say this honestly whenever you ask.
+Its memory is: everything stays in your folder, and it never sends or posts anything. Its only internet access is downloading the project's public news (which you can switch off), and that download sends nothing about you. The Control Dashboard cannot connect to the internet at all. Its thinking is not entirely local: it runs on Claude, so your conversations are processed by Anthropic under your account's settings. The Mind-Mate will say this honestly whenever you ask.
 
 **A new version came out.**
 Your Mind-Mate tells you and asks what you'd like. If you say install, it prepares the verified file in your folder's `updates/`; upload it the same way as in step 2 (replacing the old one), then start a new conversation. Your folder is backed up first and never loses anything in an update.
 
 **The dashboard shows "read-only".**
-Your browser can't edit local folders. Open `dashboard.html` in Chrome, Edge or Brave instead, or ask your Mind-Mate to make the change.
+Your browser can't edit local folders. Open `dashboard.html` in Chrome, Edge or Brave instead (right-click the file, Open With), or ask your Mind-Mate to make the change.
+
+**I can't find `dashboard.html` in my folder.**
+It appears the first time a session runs with version 0.2 or newer. You can also ask: *"Please put the dashboard into my folder."*
+
+**The dashboard says a file changed and asks me to reload.**
+Your Mind-Mate wrote to that file after you opened the dashboard. Click **Reload** and make your change again.
+
+**My Mind-Mate mentioned an update I don't want.**
+Say *"Skip it."* You won't hear about that version again. You can also turn the update channel off entirely.
+
+**Is an update safe to install?**
+Your Mind-Mate only downloads from the project's GitHub releases, checks every file against its published checksum, backs up your folder first, and never installs without your yes. Updates never delete your memory.
 
 **I want to keep a copy of everything.**
 Ask your Mind-Mate to export your folder, or simply copy the folder.
