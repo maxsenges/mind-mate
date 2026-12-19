@@ -3,7 +3,7 @@
 **A loyal learning companion that belongs to the person it serves.**
 
 [![CI](https://github.com/maxsenges/mind-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/maxsenges/mind-mate/actions/workflows/ci.yml)
-· Version 0.1.0 · Status: **Jungle** (a seed, open for everyone to shape)
+· Stable: **0.1.0** · **0.2 in [Loyalty review](https://github.com/maxsenges/mind-mate/pull/25)** (update channel, auto-save, getting to know you, Control Dashboard): testers use [v0.2.0-seed.4](https://github.com/maxsenges/mind-mate/releases/tag/v0.2.0-seed.4) · Status: **Jungle** (a seed, open for everyone to shape)
 
 The Mind-Mate is a Claude skill that helps a person explore and unfold their potential: humanistic *Bildung* and practical skills alike. Its aim is not to deliver knowledge but to grow a person who more often thinks *"I can make this happen"*, and then does: self-efficacy, an internal locus of control, and the confidence to begin things with others.
 
