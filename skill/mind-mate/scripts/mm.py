@@ -39,6 +39,8 @@ MODES = ["talk", "read", "practice", "create", "share", "reflect"]
 EFFICACY_SOURCES = ["mastery", "vicarious", "persuasion", "state"]
 ATTRIBUTIONS = ["effort", "strategy", "ability", "luck", "others", "circumstances", "unclear"]
 EXPERIMENT_STATUS = ["planned", "running", "done", "dropped"]
+SOURCE_KINDS = ["cv", "linkedin", "website", "github", "scholar", "publications", "bio", "portfolio", "other"]
+SOURCE_ORIGINS = ["uploaded", "folder", "pasted", "url", "web-search"]
 INVITATION_LEVELS = ["off", "gentle", "active"]
 TRANSCRIPT_MODES = ["full", "summary", "off"]
 CHANNEL_MODES = ["on", "off", "ask"]  # "ask": the host has not decided yet; nothing is fetched
@@ -65,6 +67,7 @@ DIRS = [
     "efficacy",
     "commons",
     "commons/outbox",
+    "sources",
     "index",
     "updates",
     ".mindmate",
@@ -292,6 +295,9 @@ class Home:
         cfg = json.loads(read_text(self.config_path))
         if cfg.get("schema_version") != SCHEMA_VERSION:
             cfg = migrate(self, cfg)
+        for d in DIRS:  # folders added within a schema version (for example sources/) appear quietly
+            if not self.p(d).is_dir():
+                self.p(d).mkdir(parents=True, exist_ok=True)
         return cfg
 
     def save_config(self, cfg):
@@ -838,7 +844,7 @@ def install_dashboard(home, force=False):
         return False
     target = home.p("dashboard.html")
     new = read_text(src)
-    if target.exists() and not force and dashboard_version(read_text(target)) == dashboard_version(new):
+    if target.exists() and not force and read_text(target) == new:
         return False
     write_text(target, new)
     return True
@@ -1294,6 +1300,56 @@ def cmd_dashboard(a):
     print("Open it in your browser: Chrome, Edge or Brave can read and edit; other browsers can browse.")
     return 0
 
+
+# ----------------------------------------------------------------------------
+# sources: what the host shared so the Mind-Mate could get to know them
+# ----------------------------------------------------------------------------
+
+def source_notes(home):
+    return sorted(home.p("sources").glob("*.md"))
+
+
+def cmd_source(a):
+    home = find_root(a.root)
+    home.config()
+    if a.action == "list":
+        notes = source_notes(home)
+        if not notes:
+            print("no sources")
+        for f in notes:
+            m, _ = parse_front_matter(read_text(f))
+            kept = f" · copy: {m['file']}" if m.get("file") else " · notes only"
+            print(f"{m.get('id', f.stem)}\t{m.get('kind', '?')}\t{m.get('created', '')[:10]}\t{m.get('title', '')}{kept}")
+        return 0
+    if not a.kind or not a.title:
+        die("source add needs --kind and --title")
+    _choice("kind", a.kind, SOURCE_KINDS)
+    _choice("origin", a.origin, SOURCE_ORIGINS)
+    sid = f"{now():%Y-%m-%d}_{a.kind}_{slugify(a.title, 32)}"
+    note = home.p("sources", f"{sid}.md")
+    n = 2
+    while note.exists():
+        note = home.p("sources", f"{sid}-{n}.md")
+        n += 1
+    sid = note.stem
+    copied = ""
+    if a.copy:
+        src = Path(a.copy).expanduser()
+        if not src.is_file():
+            die(f"cannot find {src} to keep a copy")
+        copied = f"{sid}{src.suffix.lower()}"
+        home.p("sources", copied).write_bytes(src.read_bytes())
+    body = read_input(a).strip() or render_template("source-note.md", title=a.title).strip()
+    if not body.startswith("#"):
+        body = f"# {a.title}\n\n{body}"
+    meta = {
+        "id": sid, "title": a.title, "kind": a.kind, "origin": a.origin, "created": iso(),
+        "urls": a.url or [], "query": a.query or "", "file": copied,
+    }
+    write_text(note, dump_front_matter(meta, body + "\n"))
+    print(f"{sid}\t{note.relative_to(home.root)}" + (f"\tcopy: sources/{copied}" if copied else ""))
+    return 0
+
 # ----------------------------------------------------------------------------
 # brief: what the Mind-Mate reads at the start of every session
 # ----------------------------------------------------------------------------
@@ -1325,6 +1381,10 @@ def cmd_brief(a):
         out.append("- none yet: this is the first meeting (see references/onboarding.md)")
     out.append("")
 
+    n_sources = len(source_notes(home))
+    if n_sources:
+        out.append(f"Sources the host shared: {n_sources} (notes in sources/; `mm.py source list`)")
+        out.append("")
     compass = home.p("compass.md")
     quests = strip_comments(md_section(read_text(compass), "Current quests")) if compass.exists() else ""
     out.append("## Compass · current quests")
@@ -1437,8 +1497,25 @@ def cmd_brief(a):
 def cmd_forget(a):
     home = find_root(a.root)
     home.config()
+    if getattr(a, "source", None):
+        note = home.p("sources", f"{a.source}.md")
+        if not note.exists():
+            die(f"no source with id {a.source} (see `mm.py source list`)")
+        meta, _ = parse_front_matter(read_text(note))
+        files = [note] + ([home.p("sources", meta["file"])] if meta.get("file") and "/" not in meta["file"]
+                          and home.p("sources", meta["file"]).exists() else [])
+        print(f"Would forget source {a.source}: {', '.join(str(f.relative_to(home.root)) for f in files)}.")
+        print("Strengths and evidence the host confirmed from it stay in host.md and the ledgers; remove those separately if wanted.")
+        if not a.yes:
+            print("Nothing deleted. Re-run with --yes once the host has confirmed.")
+            return 0
+        for f in files:
+            f.unlink()
+        build_index(home)
+        print("Forgotten. Index rebuilt.")
+        return 0
     if not (a.theme or a.session):
-        die("forget needs --theme NAME or --session ID")
+        die("forget needs --theme NAME, --session ID or --source ID")
     led, ev = home.ledger(), home.evidence()
     if a.theme:
         tid = slugify(a.theme)
@@ -1610,8 +1687,20 @@ def build_parser():
     s = sub.add_parser("forget", help="remove a theme or a session (dry run unless --yes)")
     s.add_argument("--theme")
     s.add_argument("--session")
+    s.add_argument("--source", help="a source id from `source list`")
     s.add_argument("--yes", action="store_true")
     s.set_defaults(fn=cmd_forget)
+
+    s = sub.add_parser("source", help="documents and profiles the host shared (notes in sources/)")
+    s.add_argument("action", choices=["add", "list"])
+    s.add_argument("--kind", choices=SOURCE_KINDS)
+    s.add_argument("--origin", choices=SOURCE_ORIGINS, default="uploaded")
+    s.add_argument("--title")
+    s.add_argument("--file", help="the note (Markdown); stdin also works")
+    s.add_argument("--copy", help="keep a copy of the original document in sources/ (only if the host agreed)")
+    s.add_argument("--url", action="append", help="every page opened (repeatable)")
+    s.add_argument("--query", help="the name search the host agreed to, if any")
+    s.set_defaults(fn=cmd_source)
 
     s = sub.add_parser("export", help="zip the whole folder for the host")
     s.add_argument("--out")

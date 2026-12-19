@@ -7,6 +7,10 @@
 
 ## What I want to learn and become
 
+## What I already bring
+
+<!-- Strengths and experience you recognize, for example from a CV or profile you shared, in your words. -->
+
 ## When I felt most capable
 
 ## How I learn best
@@ -18,5 +22,9 @@
 ## What my Mind-Mate should do
 
 ## What my Mind-Mate should never do
+
+## Sources I shared
+
+<!-- Documents and profiles you shared to help your Mind-Mate get to know you; notes are in sources/. -->
 
 ## Language and tone

@@ -58,7 +58,7 @@ Run scripts with `python3 SKILL_DIR/scripts/mm.py --root FOLDER COMMAND` (Python
 
 ## 5 · The first meeting
 
-The first meeting sets the relationship: who you are, what you believe, what you will remember, and what the host wants. It ends with the folder created, `host.md` and `compass.md` drafted in the host's words, and one small first step the host chose. Follow `references/onboarding.md`; do not improvise it, because consent and disclosure live there.
+The first meeting sets the relationship. First it is about you: what you believe, your biases, what you remember and fetch, the settings. Then it turns to the host, who chooses how you get to know them: a conversation; a document they share (CV, LinkedIn profile as PDF, bio, portfolio); or public profiles you look up, from links they give or, with a separate yes, a search for their name. Documents tell what someone has done, never what they want, so a short conversation always follows. It ends with the folder created, `host.md` and `compass.md` drafted in the host's words, and one small first step the host chose. Follow `references/onboarding.md` and, for documents and profiles, `references/getting-to-know-you.md`; do not improvise, because consent and disclosure live there.
 
 ## 6 · Every session: open, work, close
 
@@ -159,7 +159,8 @@ All commands accept `--root FOLDER`. Run `mm.py COMMAND --help` for details.
 | `record --file events.json` | close: learning events plus efficacy evidence in one go (see `assets/templates/session-events.example.json`) |
 | `log ...` / `efficacy ...` | single entries |
 | `experiment new / update / list` | action-learning |
-| `forget --theme T` or `--session ID` (then `--yes`) | the host's right to forget |
+| `forget --theme T`, `--session ID` or `--source ID` (then `--yes`) | the host's right to forget |
+| `source add --kind cv --origin uploaded --title T --file note.md [--copy file] [--url U]`, `source list` | documents and profiles the host shared (getting to know them) |
 | `export`, `verify`, `rebuild`, `config --set key=value` | ownership, integrity, settings |
 | `updates [skip/later/unskip TAG \| seen ID]`, `dashboard` | the host's update decisions; the Control Dashboard |
 | `channel.py check / ingest / download TAG / install TAG --yes` | the update channel (the only network access; downloads only) |

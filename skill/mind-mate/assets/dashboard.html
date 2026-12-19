@@ -302,6 +302,7 @@ const MM = (() => {
       this.sessions.sort((a, b) => String(b.meta.id || b.name).localeCompare(String(a.meta.id || a.name)));
       this.experiments = (await this.loadMarkdownDir("experiments")).sort((a, b) => b.name.localeCompare(a.name));
       this.outbox = (await this.loadMarkdownDir("commons/outbox")).sort((a, b) => b.name.localeCompare(a.name));
+      this.sources = (await this.loadMarkdownDir("sources")).sort((a, b) => b.name.localeCompare(a.name));
       const cache = await this.readJSON(".mindmate/channel/feed.json", {});
       this.feed = cache.feed || null;
       this.feedFetched = cache.fetched_at || null;
@@ -410,6 +411,15 @@ const MM = (() => {
       const meta = {};
       if (f.consent !== undefined) meta.consent = choice("consent", f.consent, CONSENT);
       await this.updateDoc("outbox", path, meta, body);
+    }
+
+    async deleteSource(path) {
+      const doc = this.sources.find((d) => d.path === path);
+      if (!doc) throw new Error(`not found: ${path}`);
+      const copy = String(doc.meta.file || "");
+      if (copy && !copy.includes("/") && (await this.fs.mtime(`sources/${copy}`)) !== null) await this.remove(`sources/${copy}`);
+      await this.remove(path);
+      this.sources = this.sources.filter((d) => d !== doc);
     }
 
     async skipRelease(tag) { this.channelState.skipped = [...new Set([...this.channelState.skipped, tag])].sort(); await this.saveChannelState(); }
@@ -530,6 +540,9 @@ const I18N = {
     offlineNote: "This page never connects to the internet. The news shown here was downloaded by your Mind-Mate.",
     viewsNote: "Summary files (themes.md, depth.md …) refresh automatically the next time your Mind-Mate starts a session.",
     messagesH: "Messages from the project", releasesH: "Available updates",
+    sourcesH: "Sources I shared", sourcesNote: "Documents and profiles you shared so your Mind-Mate could get to know you. It keeps its notes here, and a copy of a document only if you wanted one.",
+    keptCopy: "copy kept", notesOnly: "notes only", pagesOpened: "Pages opened", searchedFor: "Searched for", read: "Read", hide: "Hide",
+    forgetSource: "Forget this source", forgetSourceNote: "Deletes the notes and any kept copy. Strengths and evidence you confirmed stay in your profile and evidence; delete them there if you want.",
   },
   de: {
     title: "Kontroll-Dashboard", open: "Meinen Mind-Mate-Ordner öffnen", demo: "Mit Beispieldaten erkunden",
@@ -568,6 +581,9 @@ const I18N = {
     offlineNote: "Diese Seite verbindet sich nie mit dem Internet. Die Neuigkeiten hier hat dein Mind-Mate geladen.",
     viewsNote: "Die Übersichtsdateien (themes.md, depth.md …) aktualisiert dein Mind-Mate automatisch zu Beginn der nächsten Sitzung.",
     messagesH: "Nachrichten aus dem Projekt", releasesH: "Verfügbare Updates",
+    sourcesH: "Was ich geteilt habe", sourcesNote: "Dokumente und Profile, die du geteilt hast, damit dein Mind-Mate dich kennenlernt. Hier liegen seine Notizen, und eine Kopie eines Dokuments nur, wenn du das wolltest.",
+    keptCopy: "Kopie behalten", notesOnly: "nur Notizen", pagesOpened: "Geöffnete Seiten", searchedFor: "Gesucht nach", read: "Lesen", hide: "Ausblenden",
+    forgetSource: "Diese Quelle vergessen", forgetSourceNote: "Löscht die Notizen und eine behaltene Kopie. Stärken und Belege, die du bestätigt hast, bleiben in Profil und Belegen; lösche sie dort, wenn du willst.",
   },
 };
 
@@ -642,10 +658,19 @@ const VIEWS = {
   },
 
   profile() {
+    const src = ui.store.sources || [];
+    const sources = `<div class="card"><h2>${esc(T("sourcesH"))}</h2><p class="muted small">${esc(T("sourcesNote"))}</p>
+      ${src.length ? src.map((d) => `<div class="msg"><b>${esc(d.meta.title || d.name)}</b> <span class="badge">${esc(d.meta.kind || "")}</span>
+        <span class="muted small">${esc(String(d.meta.created || "").slice(0, 10))} · ${esc(d.meta.file ? T("keptCopy") + ": " + d.meta.file : T("notesOnly"))}</span>
+        ${(d.meta.urls || []).length ? `<div class="small muted">${esc(T("pagesOpened"))}: ${(d.meta.urls || []).map(esc).join(", ")}</div>` : ""}
+        ${d.meta.query ? `<div class="small muted">${esc(T("searchedFor"))}: “${esc(d.meta.query)}”</div>` : ""}
+        ${ui.sel.source === d.path ? md(d.body) : ""}
+        <p class="row"><button class="btn ghost" data-action="toggle-source" data-path="${esc(d.path)}">${esc(ui.sel.source === d.path ? T("hide") : T("read"))}</button>
+        <button class="btn danger" data-action="delete-source" data-path="${esc(d.path)}"${dis()}>${esc(T("forgetSource"))}</button></p></div>`).join("") : `<p class="muted">${esc(T("none"))}</p>`}</div>`;
     return MM.TEXT_FILES.slice(0, 2).map((p) => `<div class="card"><h2>${esc(p)}</h2>
       ${ui.sel.editText === p ? `<textarea id="text-edit">${esc(ui.store.texts[p])}</textarea>
         <p class="row"><button class="btn" data-action="save-text" data-path="${esc(p)}">${esc(T("save"))}</button><button class="btn ghost" data-action="edit-text" data-path="">${esc(T("cancel"))}</button></p>`
-      : `${md(ui.store.texts[p])}<p><button class="btn ghost" data-action="edit-text" data-path="${esc(p)}"${dis()}>${esc(T("edit"))}</button></p>`}</div>`).join("");
+      : `${md(ui.store.texts[p])}<p><button class="btn ghost" data-action="edit-text" data-path="${esc(p)}"${dis()}>${esc(T("edit"))}</button></p>`}</div>`).join("") + sources;
   },
 
   sessions() {
@@ -779,6 +804,8 @@ const ACTIONS = {
   experiment: (d) => { ui.tab = "experiments"; ui.sel.experiment = d.path; },
   "edit-text": (d) => { ui.sel.editText = d.path; },
   "how-install": () => { ui.sel.howInstall = !ui.sel.howInstall; },
+  "toggle-source": (d) => { ui.sel.source = ui.sel.source === d.path ? "" : d.path; },
+  "delete-source": (d) => confirm(T("confirmDelete") + "\n\n" + T("forgetSourceNote")) && act(() => ui.store.deleteSource(d.path)),
   "save-settings": () => act(async () => {
     await ui.store.saveSettings(Object.fromEntries(Object.keys(MM.SETTINGS).map((k) => [k, val("set-" + k)])));
     ui.lang = ui.store.config.language === "de" ? "de" : "en";
@@ -894,6 +921,8 @@ const DEMO_FILES = (() => {
     ].join("\n") + "\n",
     "experiments/sample_ask-two-neighbours.md": MM.dumpFrontMatter({ id: "sample_ask-two-neighbours", title: "Ask two neighbours to co-shape the agenda", status: "running", created: d(6), due: d(-3).slice(0, 10), theme: "Facilitating meetings", dimension: "polis", peers: "" },
       "# Ask two neighbours to co-shape the agenda\n\n## Question\n\nDo people join more if they help set the agenda?\n\n## The smallest action\n\nSend the draft to two neighbours.\n\n## Result\n\n## Reflection\n"),
+    "sources/sample_cv_cv-2026.md": MM.dumpFrontMatter({ id: "sample_cv_cv-2026", title: "CV, December 2026 (sample)", kind: "cv", origin: "uploaded", created: d(9), urls: [], query: "", file: "" },
+      "# CV, December 2026\n\n## What I read\n\n- Project manager since 2015, first in logistics, then in a housing cooperative\n- Facilitated tenant meetings; ran a neighbourhood repair café\n\n## What the host confirmed\n\n- \"I bring people together, and I'm good at keeping a meeting honest.\"\n"),
     "commons/outbox/sample_oblomov-reflection.md": MM.dumpFrontMatter({ title: "Reflection on the Oblomov effect", destination: "NEXT chat", consent: "pending", created: d(1) },
       "## Draft\n\nI notice I let AI draft my emails even when I want to get better at writing them.\n"),
     ".mindmate/channel/feed.json": JSON.stringify({ fetched_at: d(0), source: "sample", feed: { schema: 1, updated: d(0).slice(0, 10),

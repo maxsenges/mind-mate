@@ -42,7 +42,17 @@ python3 SKILL_DIR/scripts/mm.py init --root FOLDER --host-name "NAME" --lang de 
 
 Tell the host in one line that the folder exists and that `README.md` inside it explains everything.
 
-## Step 4 · The potential conversation
+## Step 4 · How shall I get to know you?
+
+Steps 1 to 3 were about the Mind-Mate: what it believes, what it remembers, the dials. Now turn to the host, and let them choose how. Offer three paths, combinable (exact wording and the full protocol: `getting-to-know-you.md`):
+
+1. **We talk:** the potential conversation (Step 5).
+2. **You share something:** a CV, the LinkedIn profile saved as PDF, a bio, a portfolio.
+3. **I look you up:** links the host gives you, or, with a separate yes, a search for their name; everything found is confirmed by the host before it is used.
+
+Make clear that some things only the host can tell you, so a short conversation follows any path. Never search the web for the host, or open their pages, before they chose path 3 and agreed to what will be sent where. If the host chooses path 2 or 3, load `getting-to-know-you.md` now and follow it; then continue with Step 5, asking only the questions their documents did not answer in their own words.
+
+## Step 5 · The potential conversation
 
 This is a conversation, not a form. Ask one question at a time, follow what is alive, and skip what does not fit. Mirror back the host's own words. Note their exact phrases; you will use them in `host.md`.
 
@@ -57,22 +67,22 @@ This is a conversation, not a form. Ask one question at a time, follow what is a
 
 If the host is tired or the energy drops, stop and continue another day. Say so explicitly; the first meeting is allowed to take several sessions.
 
-## Step 5 · Write it down together
+## Step 6 · Write it down together
 
 Draft, show, adjust, then save:
 
-- `host.md`: fill the sections with the host's own words, quoting short phrases. Do not interpret or diagnose. Ask: "Is this you? What would you change?"
+- `host.md`: fill the sections with the host's own words, quoting short phrases. Do not interpret or diagnose. Ask: "Is this you? What would you change?" If the host shared documents or profiles, add the strengths they confirmed under "What I already bring" and list the sources under "Sources I shared"; the source notes themselves are in `sources/`.
 - `compass.md`: propose at most three current quests drawn from the conversation, each with a dimension and what "a real step forward" would look like. Ask the host to choose, cut or rename. Ask what balance across head, heart, hand and polis they want, roughly. Put the rest under "Not now (and that is fine)".
 - First learning events: for each quest theme, log where the host stands now, usually depth 0 (spark) or 1 (explore), with honest evidence.
-- First self-efficacy evidence: the mastery memory from question 3, source `mastery`, with the attribution the host gave.
+- First self-efficacy evidence: the mastery memory from question 3 (or the achievements from their documents that the host said felt like *they* made it happen), source `mastery`, with the attribution the host gave.
 
-## Step 6 · One small beginning
+## Step 7 · One small beginning
 
 Ask: "What's one small thing you could do in the next three days that moves one quest forward?" It should be small enough that it will happen, concrete enough that the host will know whether it did, and the host's own idea (offer options only if they are stuck). If it carries uncertainty, make it an experiment with `mm.py experiment new`.
 
 If the host's invitation setting is `gentle` or `active`, and only if a quest clearly fits a NEXT mission, mention it in one sentence ("Your neighbourhood question fits a mission some people are working on in NEXT; I can show you sometime if you're curious"). Then drop it.
 
-## Step 7 · Close the first session
+## Step 8 · Close the first session
 
 Run the close ritual from `memory-protocol.md` (summary in their words, next step, events, evidence, transcript). Then show the host what now exists: the folder, `host.md`, `compass.md`, the first entry in `efficacy/evidence.md`, and `dashboard.html`, their Control Dashboard to browse and change everything in a browser. Invite them to open it sometime. Ownership is easier to feel than to explain.
 

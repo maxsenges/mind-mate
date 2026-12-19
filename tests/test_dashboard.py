@@ -109,6 +109,15 @@ class DashboardTest(unittest.TestCase):
         self.assertFalse([e for e in home.evidence() if e.get("theme_id") == "facilitation"])
         self.assertIn("OK", run_mm(self.home, "verify"))
 
+    def test_forget_source_removes_note_and_copy(self):
+        cv = Path(self.tmp.name) / "cv.pdf"
+        cv.write_bytes(b"%PDF sample")
+        run_mm(self.home, "source", "add", "--kind", "cv", "--title", "CV 2026", "--copy", str(cv), stdin="# CV 2026\n\nnotes\n")
+        self.assertEqual(len(list((self.home / "sources").iterdir())), 2)
+        out = self.harness("delete-source")
+        self.assertEqual((out["sourcesBefore"], out["sourcesAfter"]), (1, 0))
+        self.assertEqual(list((self.home / "sources").iterdir()), [])
+
     def test_conflicting_write_is_refused(self):
         self.assertEqual(self.harness("conflict")["conflict"], "detected")
 

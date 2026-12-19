@@ -12,6 +12,7 @@ Created {{date}}.
 - `learning/ledger.jsonl` is the source of truth for your learning: one line per learning event with theme, dimension, depth, intensity and agency. The `.md` files next to it (themes, depth, intensity, agency) are views generated from it.
 - `experiments/` holds your action-learning experiments: a question, the smallest action, how you will know, and what you learned.
 - `efficacy/` collects evidence that you can make things happen. It is the antidote to forgetting your own progress.
+- `sources/` holds what you shared so your Mind-Mate could get to know you (a CV, a profile, links): its notes, and a copy of a document only if you wanted one kept.
 - `commons/` is your bridge to others: the NEXT missions you follow, what you have contributed, and `outbox/` for drafts you may decide to share.
 - `dashboard.html` is your Control Dashboard: open it in your browser to see and change everything here. It runs only on your computer and cannot connect to the internet. Chrome, Edge and Brave can edit; other browsers can browse.
 - `index/` is a search index your Mind-Mate rebuilds from the files above. You can delete it at any time.

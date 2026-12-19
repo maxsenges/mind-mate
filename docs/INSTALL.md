@@ -4,7 +4,7 @@
 
 Your Mind-Mate is a learning companion that belongs to you. It remembers by writing plain-text files into a folder on your own computer, so the setup has two parts: you give Claude the Mind-Mate skill, and you give the Mind-Mate a folder to live in. Follow the steps in order. If something looks different from what is described here, the troubleshooting section at the end covers the common cases.
 
-> **New in version 0.2:** a **Control Dashboard** to see and change everything your Mind-Mate remembers, right in your browser, and an **update channel** that tells you about new versions and community news, while every update stays your decision. Both are explained below. Already using version 0.1? Jump to *Upgrading from version 0.1*.
+> **New in version 0.2:** a **Control Dashboard** to see and change everything your Mind-Mate remembers, right in your browser; an **update channel** that tells you about new versions and community news, while every update stays your decision; and in the first meeting, a choice of **how your Mind-Mate gets to know you**: by talking, from a CV or LinkedIn profile you share, or from your public profiles. All three are explained below. Already using version 0.1? Jump to *Upgrading from version 0.1*.
 
 ---
 
@@ -75,7 +75,7 @@ The first meeting goes like this:
 1. Your Mind-Mate introduces itself and tells you five honest things: the worldview it holds (NEXT), its biases, what it remembers and where, where its thinking happens, and that it checks the project's public news once a day (sending nothing about you).
 2. It asks where to create its files and a few settings: language, whether to keep full transcripts, how often it may invite you to the NEXT community (off, gentle or active), and whether the news check stays on.
 3. It creates its files in your folder. Claude may ask your permission to write there; allow it.
-4. It has a conversation with you about what you want to learn, become and begin. This can take half an hour or stretch over several sessions.
+4. It asks how you'd like it to get to know you, and you choose (or combine): **talk**, **share a document** such as your CV or LinkedIn profile, or let it **look up your public profiles**. Whatever you choose, it still asks you what only you can tell it: what you want to learn, become and begin. This can take half an hour or stretch over several sessions. More in *Getting to know you* below.
 5. It ends with one small first step that you choose, and shows you your folder, including `dashboard.html`, your Control Dashboard.
 
 ---
@@ -102,6 +102,22 @@ The first meeting goes like this:
 
 ---
 
+## Getting to know you
+
+After the first part of the first meeting (what your Mind-Mate believes, what it remembers, your settings), it turns to you and offers three ways to get to know you. You can combine them.
+
+**1 · Talk.** It asks a handful of questions, one at a time: what you'd love to understand, what you want to be able to do, a moment you made something happen, how and with whom you learn, where you want a say, what you'd begin if it were allowed to fail.
+
+**2 · Share a document.** A CV, a short bio, a portfolio, or your LinkedIn profile. For LinkedIn, saving your profile as a PDF works best, because LinkedIn usually blocks automated reading of its pages: on LinkedIn's website, open your own profile and look for **More** (or **Resources**), then **Save to PDF**. Upload the file into the conversation or put it into your MindMate folder. Your Mind-Mate asks whether to keep a copy in your folder or only its notes.
+
+**3 · Let it look you up.** Give it links to your own pages (website, GitHub, publications, talks, your NEXT member page) and it opens only those. If you'd rather it searched for your name, it first tells you exactly what it would search for, because that search, including your name, goes to the search service it uses, and it waits for your yes. It shows you everything it found and uses only what you confirm is really you. It never looks up other people.
+
+**What happens with it.** Your Mind-Mate shows you what it read, what it noticed, and what your documents can't tell it, as a draft for you to correct. It never takes contact details, your birth date, photos or anything other people wrote about you (such as recommendations). Strengths you recognize go into your profile (`host.md`, "What I already bring"); its notes on each source go into the `sources` folder in your MindMate folder. You can delete a source any time, in the dashboard's *Profile & compass* tab or by asking *"Forget my CV."*
+
+A CV tells what you have done, never who you want to become. That's why a short conversation always follows.
+
+---
+
 ## Your Control Dashboard
 
 The dashboard is a page in your MindMate folder, `dashboard.html`, that shows everything your Mind-Mate remembers and lets you change it. It runs only on your computer. Its built-in security rule forbids it any connection to the internet, so nothing you see or change there can leave your device.
@@ -121,7 +137,7 @@ Want to look around first? Click **Explore with sample data**: a made-up host, n
 |---|---|
 | **Overview** | your last session and next step, what is alive now, your balance across head, heart, hand and polis, how much of the work you did yourself (agency), open experiments, drafts waiting for you, news |
 | **Settings** | your name, language, NEXT invitations (off, gentle, active), transcripts (full, summary, off), the update channel (on, off) and which releases you hear about |
-| **Profile & compass** | edit `host.md` (who you are, in your words) and `compass.md` (why you learn, your current quests) |
+| **Profile & compass** | edit `host.md` (who you are, in your words) and `compass.md` (why you learn, your current quests); see and forget the sources you shared (CV, profiles) |
 | **Conversations** | search and read every session; correct a title, summary, next step or the transcript; delete a conversation (this also removes what was recorded in it) |
 | **Learning** | all your themes with depth, heat and agency; correct the scores of any learning event; log learning you did on your own; rename a theme; forget a theme |
 | **Experiments** | your action-learning experiments: update status and results, start a new one |
@@ -218,6 +234,12 @@ Your Mind-Mate tells you and asks what you'd like. If you say install, it prepar
 
 **The dashboard shows "read-only".**
 Your browser can't edit local folders. Open `dashboard.html` in Chrome, Edge or Brave instead (right-click the file, Open With), or ask your Mind-Mate to make the change.
+
+**My Mind-Mate can't read my LinkedIn page.**
+LinkedIn usually blocks automated reading. Save your profile as a PDF (on your profile: More or Resources, then Save to PDF) and share the file instead.
+
+**I shared my CV and want it gone.**
+Say *"Forget my CV,"* or open the dashboard's *Profile & compass* tab and click *Forget this source*. This deletes the notes and any kept copy. Strengths you confirmed stay in your profile until you remove them there.
 
 **I can't find `dashboard.html` in my folder.**
 It appears the first time a session runs with version 0.2 or newer. You can also ask: *"Please put the dashboard into my folder."*

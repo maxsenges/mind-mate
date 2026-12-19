@@ -18,6 +18,8 @@ The host folder is the Mind-Mate's only memory. This is its specification. Any t
 | `commons/next.md` | Markdown | host | sections: **Missions I follow** (read by `brief`); What resonates; What I doubt or would change; Deliberation notes; People I have met there |
 | `commons/contributions.md` | Markdown | host | one line per contribution |
 | `commons/outbox/*.md` | Markdown + front matter | host | drafts to share; `consent: pending/given/withdrawn` |
+| `sources/ID.md` | Markdown + front matter | host | notes on a document or profile the host shared: `id`, `title`, `kind` (cv, linkedin, website, github, scholar, publications, bio, portfolio, other), `origin` (uploaded, folder, pasted, url, web-search), `created`, `urls` (every page opened), `query` (an agreed name search), `file` (kept copy, or empty) |
+| `sources/ID.pdf` etc. | any | host | a kept copy of the original, only if the host agreed |
 | `index/bm25.json` | JSON | derived | deletable; rebuilt automatically |
 | `dashboard.html` | HTML | skill | the Control Dashboard, copied from the skill and refreshed when its version changes |
 | `updates/` | files | derived | verified release downloads and skill backups; not exported |
@@ -133,6 +135,8 @@ Rubrics: `skill/mind-mate/references/learning-model.md`.
 Mind-Mates drop anything malformed (`mm.validate_feed`); CI rejects it before it is published (`scripts/validate_channel.py`). Installed skills carry a `RELEASE` file with their tag, stamped at build time.
 
 ## Migration 0.1 → 0.2
+
+`sources/` was added during the 0.2 review; folders created by earlier 0.2 builds get it automatically on first use.
 
 Automatic on first use: channel settings are added with `updates_channel: ask` (hosts who started earlier never agreed to the channel), `updates/` and `.mindmate/channel/` are created, `dashboard.html` is placed, and the migration is recorded in `config.migrations`. Nothing is deleted.
 

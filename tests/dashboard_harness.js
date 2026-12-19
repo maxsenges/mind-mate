@@ -40,6 +40,11 @@ class NodeAdapter {
     out.deleted = await store.deleteSession(s.path);
     await store.forgetTheme(MM.slugify("Facilitation"));
   }
+  if (op === "delete-source") {
+    out.sourcesBefore = store.sources.length;
+    await store.deleteSource(store.sources[0].path);
+    out.sourcesAfter = store.sources.length;
+  }
   if (op === "conflict") {
     const s = await new MM.Store(new NodeAdapter(root)).load();
     await new Promise((r) => setTimeout(r, 60));

@@ -33,6 +33,8 @@
 
 **The update channel** (`scripts/channel.py`) is the only code that may use the network. It downloads the project feed when a check is due (at most daily, triggered by the Mind-Mate at session start, no background process), stores a validated copy, and on the host's yes downloads a release file and verifies its SHA-256 checksum. `mm.py` only reads the cache, so the engine itself stays network-free.
 
+**Looking things up for the host** (for example their public profiles in the first meeting) does not use the update channel. It uses the web tools of the environment the Mind-Mate runs in, only on the host's request or agreement, after saying what will be sent where; the pages opened are recorded in the source note (`sources/`). This is a behavioural rule in the skill, not something the loyalty lint can check, which is why it is spelled out in promise 3 and covered by eval cases.
+
 **The Control Dashboard** (`assets/dashboard.html`, copied into the host folder) is a single HTML file with inline code and a Content-Security-Policy of `default-src 'none'`. In Chromium browsers it asks the host for access to the folder (File System Access API) and reads and writes the same formats as `mm.py`; elsewhere it reads a folder selection read-only. Its core logic is tested in Node against folders written by `mm.py` (`tests/test_dashboard.py`). Writes are refused if a file changed on disk after it was loaded.
 
 ## Components

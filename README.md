@@ -16,6 +16,7 @@ It is built on three commitments:
 ## What's new in 0.2
 
 - **Update channel.** Every installed Mind-Mate can hear about new versions and short messages from the project. It only downloads a public feed and sends nothing about the host; hosts decide about every update (install, skip, later) and can switch it off. → [channel/](channel/README.md)
+- **Getting to know you.** After disclosing its beliefs and settings, the Mind-Mate offers hosts a choice: talk, share a CV or LinkedIn profile, or let it read their public profiles (with consent, and identity confirmed). Documents yield a draft the host corrects; what only the host can say is always asked.
 - **Control Dashboard.** `dashboard.html` in every host's folder: browse and amend settings, conversations, learning, experiments, evidence and updates in the browser. It cannot connect to the internet. Try it with sample data: open [the file](skill/mind-mate/assets/dashboard.html) locally and choose *Explore with sample data*.
 
 ## For hosts: install it

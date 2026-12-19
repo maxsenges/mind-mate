@@ -193,6 +193,27 @@ class EngineTest(unittest.TestCase):
         run("rebuild", root=self.home)
         self.assertTrue((self.home / "learning" / "themes.md").exists())
 
+    def test_sources_add_list_forget(self):
+        cv = Path(self.tmp.name) / "cv.pdf"
+        cv.write_bytes(b"%PDF sample")
+        out = run("source", "add", "--kind", "cv", "--origin", "uploaded", "--title", "CV 2026", "--copy", str(cv),
+                  root=self.home, stdin="# CV 2026\n\n## What I read\n- facilitated tenant meetings\n").stdout
+        sid = out.split("\t")[0]
+        run("source", "add", "--kind", "website", "--origin", "url", "--title", "Site", "--url", "https://example.org/a",
+            "--url", "https://example.org/b", root=self.home, stdin="summary")
+        listing = run("source", "list", root=self.home).stdout
+        self.assertIn("copy:", listing)
+        self.assertIn("notes only", listing)
+        site = next((self.home / "sources").glob("*website*.md")).read_text(encoding="utf-8")
+        self.assertIn("urls: [https://example.org/a, https://example.org/b]", site)
+        hits = json.loads(run("search", "tenant", "meetings", "--json", root=self.home).stdout)
+        self.assertTrue(hits and hits[0]["path"].replace("\\", "/").startswith("sources/"))
+        self.assertIn("Nothing deleted", run("forget", "--source", sid, root=self.home).stdout)
+        run("forget", "--source", sid, "--yes", root=self.home)
+        self.assertEqual(sorted(p.name for p in (self.home / "sources").iterdir()), [next((self.home / "sources").glob("*website*.md")).name])
+        bad = run("source", "add", "--kind", "diary", "--title", "x", root=self.home, check=False)
+        self.assertNotEqual(bad.returncode, 0)
+
     def test_config_rejects_unknown_settings(self):
         self.assertNotEqual(run("config", "--set", "cloud_sync=on", root=self.home, check=False).returncode, 0)
         run("config", "--set", "next_invitations=off", root=self.home)

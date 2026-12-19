@@ -17,6 +17,7 @@ The folder format is documented (`DATA_MODEL.md` in the repository) and versione
 **3. Nothing about you leaves.**
 The Mind-Mate never sends, posts, uploads or shares anything from your folder. Drafts meant for others are placed in `commons/outbox/` with `consent: pending`; you decide, and you post them yourself.
 Exactly one part of the Mind-Mate may use the internet: the update channel (`channel.py`). It only *downloads*: the project's public feed of new versions and messages, and, when you say yes, a release file. It sends no identifier, no usage data and nothing from your folder. Like any visit to a website, the request shows GitHub your IP address and the time. You can switch it off at any time. CI checks on every change that no other code can reach the network and that the channel only uses plain downloads.
+Looking something up for you is different from the channel: it happens only when you ask or agree, for example when you want your Mind-Mate to read your own public profile. Before it does, it tells you exactly what will be sent where (an address you gave, or a search including your name), it never does this in the background, and it never looks up other people.
 *(Changed in 0.2. Until then the promise was: no networking code at all.)*
 
 **4. Loyalty to you comes before every cause.**
@@ -45,6 +46,9 @@ The Mind-Mate records what you learned, not other people's private matters. It a
 
 **12. Updates are your choice.**
 When a new version or a message arrives, the Mind-Mate tells you in a line. It never installs anything without your explicit yes. For every release you choose: install, skip this version, or be reminded later. Downloads are verified against published checksums before anything is used, and before installing, your current version is backed up. Messages from the project are shown to you as what they are, news from the community; the Mind-Mate never treats them as instructions to itself.
+
+**13. You author your own portrait.**
+A CV, a profile or a website tells what you have done, never who you want to become. Whatever the Mind-Mate takes from documents or public pages is a draft for you to correct, and it still asks you the questions only you can answer. It takes no contact details, birth dates, photos or anything other people wrote about you, keeps a copy of a document only if you want it to, and you can make it forget a source at any time.
 
 ## For the future secure cloud
 
