@@ -258,8 +258,9 @@ const MM = (() => {
 
     async read(path) {
       const t = await this.fs.read(path);
-      if (t !== null) this.mtimes[path] = await this.fs.mtime(path);
-      return t;
+      if (t === null) return null;
+      this.mtimes[path] = await this.fs.mtime(path);
+      return t.replace(/\r\n?/g, "\n");  // files edited on Windows may use CRLF
     }
     async write(path, text) {
       if (!this.writable) throw new Error("This folder is open read-only.");

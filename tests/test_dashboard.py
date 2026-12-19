@@ -85,6 +85,21 @@ class DashboardTest(unittest.TestCase):
         self.assertIn("Themen", (self.home / "learning" / "themes.md").read_text(encoding="utf-8"))
         self.assertIn("OK", run_mm(self.home, "verify"))
 
+    def test_windows_line_endings_are_understood(self):
+        for f in self.home.rglob("*"):
+            if f.is_file() and f.suffix in (".md", ".jsonl", ".json"):
+                f.write_bytes(f.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+        out = self.harness("edit")
+        self.assertEqual(out["sessions"], 2)
+        f = next(p for p in (self.home / "conversations").rglob("*.md") if "arendt" in p.stem)
+        meta, _ = mm.parse_front_matter(f.read_text(encoding="utf-8"))
+        self.assertEqual(meta["title"], 'Arendt: "natality", revisited')
+
+    def test_mm_writes_unix_line_endings(self):
+        for f in self.home.rglob("*"):
+            if f.is_file() and f.suffix in (".md", ".jsonl", ".json"):
+                self.assertNotIn(b"\r\n", f.read_bytes(), f)
+
     def test_delete_session_and_forget_theme(self):
         out = self.harness("delete")
         self.assertEqual(out["deleted"], self.sid)
